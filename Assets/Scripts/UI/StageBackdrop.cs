@@ -36,6 +36,7 @@ public class StageBackdrop : MonoBehaviour
         BuildCurtain();
         gm.OnStageCleared += OnStageCleared;
         gm.OnStageSpawned += OnStageSpawned;
+        gm.OnPhaseChanged += OnPhaseChanged;
         ApplyCurrent(); // fundo da primeira onda
     }
 
@@ -44,6 +45,16 @@ public class StageBackdrop : MonoBehaviour
         if (gm == null) return;
         gm.OnStageCleared -= OnStageCleared;
         gm.OnStageSpawned -= OnStageSpawned;
+        gm.OnPhaseChanged -= OnPhaseChanged;
+    }
+
+    // Quando entra na fase de reliquia, a tela nao pode ficar preta: cancela o fade e clareia.
+    void OnPhaseChanged(GamePhase phase)
+    {
+        if (phase != GamePhase.RelicReward) return;
+        if (transition != null) StopCoroutine(transition);
+        pendingSpawn = false;
+        transition = StartCoroutine(Fade(curtain.alpha, 0f, fadeInSeconds));
     }
 
     static string LocationName(GameManager.StageLocation loc)

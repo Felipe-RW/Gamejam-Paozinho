@@ -132,6 +132,8 @@ public class StoryTeaserDirector : MonoBehaviour
         gm.bossTransitionSeconds = 0.7f;
         gm.resolveStepSeconds = 0.05f;
         gm.stageArrivalSeconds = 0f;
+        gm.turnTimerSeconds = 0f;
+        gm.skipRelicReward = true;
         StageBackdrop.InstantTransitions = true; // o teaser tem cortes proprios
 
         gm.waveSizes = new List<int> { 3 };

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d82debbed804d5409b3298f3614c7e1, type: 3}
+  m_Name: ShieldBreaker
+  m_EditorClassIdentifier: Assembly-CSharp::RelicData
+  id: ShieldBreaker
+  displayName: Quebra Escudo
+  description: Ao atacar um inimigo, remove 1 ponto de bloqueio dele.
+  rarity: 1
+  effect: 3
+  icon: {fileID: -536119576565600547, guid: 760571203783dbc4988a0b2e2ec0a3ea, type: 3}
+  intValue: 1
+  threshold: 0
+  procChance: 1
+  shopPrice: 20

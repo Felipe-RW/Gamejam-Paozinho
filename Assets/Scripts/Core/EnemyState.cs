@@ -9,6 +9,7 @@ public class EnemyState
     public int armor;
     public int block;
     public int thorns;
+    public bool paralyzed;
     public BossAttack currentAttack;
 
     int lastAttack = -1;

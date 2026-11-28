@@ -19,14 +19,26 @@ public class PlayerPanelView : MonoBehaviour
     public CardView cardPrefab;
     public Sprite cardBack;
 
+    [Header("Turno simultaneo (opcional)")]
+    public Button readyButton;
+    public TMP_Text readyText;
+
     public RectTransform effectArea;
     public RectTransform EffectAnchor => effectArea != null ? effectArea : portrait != null ? portrait.rectTransform : (RectTransform)transform;
+    public RectTransform ReadyRect => readyButton != null ? (RectTransform)readyButton.transform : null;
 
     public event Action<CardView> HandCardClicked;
     public event Action<int> SlotClicked;
+    public event Action ReadyClicked;
 
     readonly System.Collections.Generic.List<CardView> handViews = new();
+    readonly System.Collections.Generic.List<GameObject> relicBadges = new();
     SlotView[] slots;
+    Image readyBg;
+    RectTransform relicsRow;
+
+    static readonly Color ReadyIdleBg = new(0.12f, 0.1f, 0.14f, 0.88f);
+    static readonly Color ReadyDoneBg = new(0.15f, 0.55f, 0.25f, 0.96f);
 
     void Awake()
     {
@@ -39,6 +51,62 @@ public class PlayerPanelView : MonoBehaviour
             slot.Clicked += idx => SlotClicked?.Invoke(idx);
             slots[i] = slot;
         }
+
+        EnsureReadyButton();
+    }
+
+    void EnsureReadyButton()
+    {
+        if (readyButton != null)
+        {
+            readyBg = readyButton.GetComponent<Image>();
+            readyButton.onClick.AddListener(() => ReadyClicked?.Invoke());
+            return;
+        }
+
+        var parent = portrait != null ? portrait.rectTransform : (RectTransform)transform;
+        var go = new GameObject("ReadyButton", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, 4f);
+        rt.sizeDelta = new Vector2(124f, 30f);
+
+        readyBg = go.GetComponent<Image>();
+        readyBg.color = ReadyIdleBg;
+
+        var outline = go.GetComponent<Outline>();
+        outline.effectColor = new Color(1f, 0.84f, 0.3f, 0.9f);
+        outline.effectDistance = new Vector2(2f, 2f);
+
+        readyButton = go.GetComponent<Button>();
+        readyButton.targetGraphic = readyBg;
+        readyButton.onClick.AddListener(() => ReadyClicked?.Invoke());
+
+        var textGo = new GameObject("Label", typeof(RectTransform));
+        textGo.transform.SetParent(rt, false);
+        var trt = (RectTransform)textGo.transform;
+        trt.anchorMin = Vector2.zero;
+        trt.anchorMax = Vector2.one;
+        trt.offsetMin = new Vector2(4f, 2f);
+        trt.offsetMax = new Vector2(-4f, -2f);
+
+        var tmp = textGo.AddComponent<TextMeshProUGUI>();
+        if (healthText != null && healthText.font != null) tmp.font = healthText.font;
+        tmp.text = "PRONTO";
+        tmp.fontSize = 15f;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 9f;
+        tmp.fontSizeMax = 15f;
+        tmp.color = Color.white;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.raycastTarget = false;
+        TextStyle.Apply3D(tmp, 0.8f);
+        readyText = tmp;
+
+        go.SetActive(false);
     }
 
     public IReadOnlyList<CardView> HandViews => handViews;
@@ -54,15 +122,15 @@ public class PlayerPanelView : MonoBehaviour
         foreach (var obj in extraObjects) if (obj != null) obj.SetActive(visible);
     }
 
-    public void Refresh(PlayerState player, bool isCurrent, CardData selected)
+    public void Refresh(PlayerState player, bool isPlayerTurn, bool isReady, CardData selected)
     {
         if (portrait != null)
         {
             portrait.sprite = player.classData.portrait;
             portrait.color = !player.IsAlive ? new Color(1, 1, 1, 0.35f)
-                           : isCurrent ? Color.white
-                           : new Color(0.65f, 0.65f, 0.65f, 1f);
-            portrait.transform.localScale = isCurrent ? Vector3.one * 1.15f : Vector3.one;
+                           : isReady ? new Color(0.75f, 1f, 0.8f, 1f)
+                           : Color.white;
+            portrait.transform.localScale = Vector3.one;
         }
 
         if (cardMarker != null) cardMarker.sprite = player.classData.suitSprite;
@@ -74,10 +142,98 @@ public class PlayerPanelView : MonoBehaviour
         for (int i = 0; i < slots.Length; i++)
             slots[i].Show(i < player.slots.Length ? player.slots[i] : null);
 
-        RebuildHand(player, isCurrent, selected);
+        if (readyButton != null)
+        {
+            bool showReady = isPlayerTurn && player.IsAlive;
+            readyButton.gameObject.SetActive(showReady);
+            readyButton.interactable = showReady;
+            if (readyBg != null) readyBg.color = isReady ? ReadyDoneBg : ReadyIdleBg;
+            if (readyText != null) readyText.text = isReady ? "PRONTO ✓" : "PRONTO";
+        }
+
+        RefreshRelics(player);
+        RebuildHand(player, isPlayerTurn && !isReady, selected);
     }
 
-    void RebuildHand(PlayerState player, bool isCurrent, CardData selected)
+    void RefreshRelics(PlayerState player)
+    {
+        foreach (var b in relicBadges) if (b != null) Destroy(b);
+        relicBadges.Clear();
+        if (player == null || player.relics.Count == 0) return;
+
+        if (relicsRow == null)
+        {
+            var parent = portrait != null ? portrait.rectTransform : (RectTransform)transform;
+            var go = new GameObject("RelicsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            relicsRow = (RectTransform)go.transform;
+            relicsRow.SetParent(parent, false);
+            relicsRow.anchorMin = new Vector2(0.5f, 1f);
+            relicsRow.anchorMax = new Vector2(0.5f, 1f);
+            relicsRow.pivot = new Vector2(0.5f, 1f);
+            relicsRow.anchoredPosition = new Vector2(0f, -4f);
+            relicsRow.sizeDelta = new Vector2(180f, 34f);
+
+            var hlg = go.GetComponent<HorizontalLayoutGroup>();
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.spacing = 4f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+        }
+
+        for (int i = 0; i < player.relics.Count; i++)
+        {
+            var relic = player.relics[i];
+            if (relic == null) continue;
+
+            var badgeGo = new GameObject($"Relic_{relic.id}", typeof(RectTransform), typeof(Image), typeof(Outline));
+            var rt = (RectTransform)badgeGo.transform;
+            rt.SetParent(relicsRow, false);
+            rt.sizeDelta = new Vector2(30f, 30f);
+
+            var bg = badgeGo.GetComponent<Image>();
+            bg.color = new Color(0.08f, 0.06f, 0.1f, 0.9f);
+            bg.raycastTarget = false;
+
+            var outline = badgeGo.GetComponent<Outline>();
+            outline.effectColor = relic.RarityColor;
+            outline.effectDistance = new Vector2(2f, 2f);
+
+            if (relic.icon != null)
+            {
+                var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                var irt = (RectTransform)iconGo.transform;
+                irt.SetParent(rt, false);
+                irt.anchorMin = Vector2.zero;
+                irt.anchorMax = Vector2.one;
+                irt.offsetMin = new Vector2(3f, 3f);
+                irt.offsetMax = new Vector2(-3f, -3f);
+                var iconImg = iconGo.GetComponent<Image>();
+                iconImg.sprite = relic.icon;
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
+            }
+            else if (healthText != null)
+            {
+                var tGo = new GameObject("Glyph", typeof(RectTransform));
+                var trt = (RectTransform)tGo.transform;
+                trt.SetParent(rt, false);
+                trt.anchorMin = Vector2.zero;
+                trt.anchorMax = Vector2.one;
+                trt.offsetMin = trt.offsetMax = Vector2.zero;
+                var tmp = tGo.AddComponent<TextMeshProUGUI>();
+                if (healthText.font != null) tmp.font = healthText.font;
+                tmp.text = string.IsNullOrEmpty(relic.displayName) ? "R" : relic.displayName.Substring(0, 1);
+                tmp.fontSize = 14f;
+                tmp.color = relic.RarityColor;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.raycastTarget = false;
+            }
+
+            relicBadges.Add(badgeGo);
+        }
+    }
+
+    void RebuildHand(PlayerState player, bool canInteract, CardData selected)
     {
         foreach (var v in handViews) if (v != null) Destroy(v.gameObject);
         handViews.Clear();
@@ -85,11 +241,16 @@ public class PlayerPanelView : MonoBehaviour
         foreach (var card in player.hand.Cards)
         {
             var view = Instantiate(cardPrefab, handRoot);
-            if (isCurrent)
+            if (player.IsAlive)
             {
-                view.ShowFront(card, true);
-                view.Clicked += v => HandCardClicked?.Invoke(v);
-                view.SetSelected(card == selected);
+                view.ShowFront(card, canInteract);
+                if (canInteract) view.Clicked += v => HandCardClicked?.Invoke(v);
+                view.SetSelected(canInteract && card == selected);
+                if (!canInteract)
+                {
+                    var img = view.GetComponent<Image>();
+                    if (img != null) img.color = new Color(0.75f, 0.75f, 0.75f, 0.85f);
+                }
             }
             else
             {

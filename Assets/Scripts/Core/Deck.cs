@@ -61,6 +61,17 @@ public class Deck
 
     public void Discard(CardData card) => discardPile.Add(card);
 
+    // Junta o descarte de volta ao monte de compra e embaralha tudo.
+    public void RecycleAllAndShuffle()
+    {
+        if (discardPile.Count > 0)
+        {
+            drawPile.AddRange(discardPile);
+            discardPile.Clear();
+        }
+        Shuffle();
+    }
+
     // Coloca a carta no topo: ela sera a proxima comprada (usado pelo teaser para montar a mao).
     public void PutOnTop(CardData card)
     {

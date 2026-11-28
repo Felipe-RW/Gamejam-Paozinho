@@ -108,7 +108,50 @@ public static class GameDataGenerator
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             var lib = AssetDatabase.LoadAssetAtPath<FxLibrary>(FxLibrary.AssetPath);
             if (lib == null || lib.sequences.Count == 0) GenerateFxLibrary();
+            EnsureRelics();
         };
+    }
+
+    const string RelicsPath = "Assets/Resources/Relics";
+
+    [MenuItem("Game/Generate Relics")]
+    public static void GenerateRelics()
+    {
+        Directory.CreateDirectory(RelicsPath);
+        MakeRelic(RelicEffect.AdaptiveShield,  "block_icon.png");
+        MakeRelic(RelicEffect.CardCycle,       "diamond_suit.png");
+        MakeRelic(RelicEffect.LightningStrike, "spade_suit.png");
+        MakeRelic(RelicEffect.ShieldBreaker,   "armor_icon.png");
+        MakeRelic(RelicEffect.LastChance,      "heart_suit.png");
+        MakeRelic(RelicEffect.FullStrength,    "boss_buff.png");
+        AssetDatabase.SaveAssets();
+        Debug.Log("RelicData gerados em " + RelicsPath);
+    }
+
+    static void EnsureRelics()
+    {
+        foreach (RelicEffect effect in System.Enum.GetValues(typeof(RelicEffect)))
+        {
+            if (AssetDatabase.LoadAssetAtPath<RelicData>($"{RelicsPath}/{effect}.asset") == null)
+            {
+                GenerateRelics();
+                return;
+            }
+        }
+    }
+
+    static void MakeRelic(RelicEffect effect, string spriteFile)
+    {
+        string path = $"{RelicsPath}/{effect}.asset";
+        var relic = AssetDatabase.LoadAssetAtPath<RelicData>(path);
+        if (relic == null)
+        {
+            relic = ScriptableObject.CreateInstance<RelicData>();
+            AssetDatabase.CreateAsset(relic, path);
+        }
+        RelicData.ConfigureDefault(relic, effect);
+        relic.icon = LoadSprite($"{SpritesPath}/{spriteFile}");
+        EditorUtility.SetDirty(relic);
     }
 
     // Pixel art: filtro Point e sem compressao para nao borrar ao ampliar.

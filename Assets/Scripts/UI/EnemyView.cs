@@ -111,6 +111,7 @@ public class EnemyView : MonoBehaviour, IPointerClickHandler
         var parts = new List<string>();
         if (e.block > 0) parts.Add($"BLQ {e.block}");
         if (e.thorns > 0) parts.Add($"ESP {e.thorns}");
+        if (e.paralyzed) parts.Add("PARALISADO");
         statusText.text = string.Join("  ", parts);
 
         if (spinning == null)

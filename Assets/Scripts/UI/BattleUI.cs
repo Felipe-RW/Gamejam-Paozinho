@@ -41,6 +41,8 @@ public class BattleUI : MonoBehaviour
 
     [Header("HUD")]
     public Button endTurnButton;
+    [Tooltip("Opcional: texto do cronometro do turno. Vazio = cria automaticamente na tela.")]
+    public TMP_Text turnTimerText;
     [Tooltip("Fundo que muda a cada onda/chefe. Vazio = procura o objeto 'BackGround' do Canvas.")]
     public Image backgroundImage;
 
@@ -48,44 +50,129 @@ public class BattleUI : MonoBehaviour
     public bool startOnPlay = true;
     public ClassData[] seatClasses = new ClassData[4];
 
-    CardData selected;
+    class PlayerSelection
+    {
+        public CardData card;
+        public int pendingPlayer = -1;
+        public int pendingSlot = -1;
+        public int focusedEnemy = -1;
+
+        public bool IsChoosingTarget => card != null && pendingSlot >= 0;
+
+        public void ClearPending()
+        {
+            pendingPlayer = pendingSlot = -1;
+            focusedEnemy = -1;
+        }
+
+        public void ClearAll()
+        {
+            ClearPending();
+            card = null;
+        }
+    }
+
+    readonly PlayerSelection[] selections = { new(), new(), new(), new() };
     readonly List<int> seatOfPlayer = new();
     readonly List<int> deviceOfPlayer = new();
     readonly List<EnemyView> enemyViews = new();
     readonly List<EnemyState> viewsBuiltFor = new();
     Coroutine spinning;
-    int pendingPlayer = -1, pendingSlot = -1;
     bool bossVisible = true;
+    int mouseActivePlayer = -1;
 
-    public CardData Selected => selected;
+    GameObject timerRoot;
+    Image timerFill;
+    TMP_Text timerLabel;
+    TMP_Text endTurnLabel;
+    string endTurnDefaultLabel;
+
+    public CardData Selected => SelectedFor(CurrentPlayerIndex());
     public IReadOnlyList<int> PlayerDevices => deviceOfPlayer;
     public Button EndTurnButton => endTurnButton;
     public IReadOnlyList<EnemyView> EnemyViews => enemyViews;
 
-    // Carta de Espadas ja posicionada num slot, esperando o jogador escolher o inimigo.
-    public bool IsChoosingTarget => selected != null && pendingSlot >= 0;
-    // Espada selecionada que precisa de alvo (pode clicar direto no inimigo).
-    public bool WantsTarget => selected != null && gameManager.NeedsTarget(selected);
-    // Inimigo em foco pelo controle/teclado (-1 = nenhum).
-    public int FocusedEnemy { get; set; } = -1;
+    public CardData SelectedFor(int playerIndex) =>
+        playerIndex >= 0 && playerIndex < selections.Length ? selections[playerIndex].card : null;
 
-    // Dispositivo dono do jogador da vez (None = sem restricao, ex.: teste no editor).
-    public int CurrentDevice
+    public bool IsChoosingTargetFor(int playerIndex) =>
+        playerIndex >= 0 && playerIndex < selections.Length && selections[playerIndex].IsChoosingTarget;
+
+    public bool WantsTargetFor(int playerIndex)
     {
-        get
-        {
-            var players = gameManager.Players;
-            if (players.Count == 0) return PlayerInputs.None;
-            for (int i = 0; i < players.Count && i < deviceOfPlayer.Count; i++)
-                if (players[i] == gameManager.CurrentPlayer) return deviceOfPlayer[i];
-            return PlayerInputs.None;
-        }
+        var card = SelectedFor(playerIndex);
+        return card != null && gameManager.NeedsTarget(card);
     }
 
-    bool MouseAllowed()
+    public int FocusedEnemyFor(int playerIndex) =>
+        playerIndex >= 0 && playerIndex < selections.Length ? selections[playerIndex].focusedEnemy : -1;
+
+    public void SetFocusedEnemyFor(int playerIndex, int enemyIndex)
     {
-        int dev = CurrentDevice;
+        if (playerIndex < 0 || playerIndex >= selections.Length) return;
+        selections[playerIndex].focusedEnemy = enemyIndex;
+    }
+
+    // Carta de Espadas ja posicionada num slot, esperando o jogador escolher o inimigo.
+    public bool IsChoosingTarget => IsChoosingTargetFor(CurrentPlayerIndex());
+    // Espada selecionada que precisa de alvo (pode clicar direto no inimigo).
+    public bool WantsTarget => WantsTargetFor(CurrentPlayerIndex());
+    // Inimigo em foco pelo controle/teclado (-1 = nenhum).
+    public int FocusedEnemy
+    {
+        get => FocusedEnemyFor(CurrentPlayerIndex());
+        set => SetFocusedEnemyFor(CurrentPlayerIndex(), value);
+    }
+
+    public int DeviceOf(int playerIndex) =>
+        playerIndex >= 0 && playerIndex < deviceOfPlayer.Count ? deviceOfPlayer[playerIndex] : PlayerInputs.None;
+
+    // Dispositivo dono do jogador da vez (None = sem restricao, ex.: teste no editor).
+    public int CurrentDevice => DeviceOf(CurrentPlayerIndex());
+
+    bool MouseAllowedFor(int playerIndex)
+    {
+        if (playerIndex < 0 || playerIndex >= deviceOfPlayer.Count) return false;
+        int dev = deviceOfPlayer[playerIndex];
         return dev == PlayerInputs.None || dev == PlayerInputs.KeyboardMouse;
+    }
+
+    int KeyboardMousePlayerIndex()
+    {
+        for (int i = 0; i < deviceOfPlayer.Count; i++)
+            if (deviceOfPlayer[i] == PlayerInputs.KeyboardMouse) return i;
+        return -1;
+    }
+
+    bool HasUnassignedDevice()
+    {
+        for (int i = 0; i < deviceOfPlayer.Count; i++)
+            if (deviceOfPlayer[i] == PlayerInputs.None) return true;
+        return false;
+    }
+
+    int ActiveMouseActorWithSelection()
+    {
+        if (mouseActivePlayer >= 0 && MouseAllowedFor(mouseActivePlayer) &&
+            !gameManager.IsPlayerReady(mouseActivePlayer) && SelectedFor(mouseActivePlayer) != null)
+            return mouseActivePlayer;
+
+        for (int i = 0; i < gameManager.Players.Count; i++)
+            if (MouseAllowedFor(i) && !gameManager.IsPlayerReady(i) && SelectedFor(i) != null)
+                return i;
+        return -1;
+    }
+
+    int ActiveMouseActorWantingTarget()
+    {
+        if (mouseActivePlayer >= 0 && MouseAllowedFor(mouseActivePlayer) &&
+            !gameManager.IsPlayerReady(mouseActivePlayer) && WantsTargetFor(mouseActivePlayer))
+            return mouseActivePlayer;
+
+        for (int i = 0; i < gameManager.Players.Count; i++)
+            if (MouseAllowedFor(i) && !gameManager.IsPlayerReady(i) && WantsTargetFor(i))
+                return i;
+        return -1;
     }
 
     void OnEnable()
@@ -108,11 +195,25 @@ public class BattleUI : MonoBehaviour
         for (int i = 0; i < panels.Length; i++)
         {
             int seat = i;
-            panels[i].HandCardClicked += view => { if (MouseAllowed()) ActivateHandCard(view.Data); };
-            panels[i].SlotClicked += slot => { if (MouseAllowed()) ActivateSlot(seatOfPlayer.IndexOf(seat), slot); };
+            panels[i].HandCardClicked += view =>
+            {
+                int p = seatOfPlayer.IndexOf(seat);
+                if (MouseAllowedFor(p)) { mouseActivePlayer = p; ActivateHandCard(p, view.Data); }
+            };
+            panels[i].SlotClicked += slot => HandleMouseSlotClick(seatOfPlayer.IndexOf(seat), slot);
+            panels[i].ReadyClicked += () =>
+            {
+                int p = seatOfPlayer.IndexOf(seat);
+                if (MouseAllowedFor(p)) { mouseActivePlayer = p; ToggleReadyPressed(p); }
+            };
         }
 
-        endTurnButton.onClick.AddListener(() => { if (MouseAllowed()) EndTurnPressed(); });
+        if (endTurnButton != null)
+        {
+            endTurnLabel = endTurnButton.GetComponentInChildren<TMP_Text>(true);
+            if (endTurnLabel != null) endTurnDefaultLabel = endTurnLabel.text;
+            endTurnButton.onClick.AddListener(HandleMouseEndTurnClick);
+        }
 
         // Um componente de texto desmarcado no Inspector deixa o valor invisivel: garante que estejam ligados.
         foreach (var text in new[] { bossHealthText, bossMoveText, bossArmorText, bossBlockText, bossThornsText })
@@ -124,9 +225,11 @@ public class BattleUI : MonoBehaviour
         // Navegacao do EventSystem faria o controle "clicar" no ultimo botao do mouse.
         if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false;
         SetupBossTarget();
+        EnsureTimerUI();
+        var font = bossMoveText != null ? bossMoveText.font : null;
+        gameObject.AddComponent<RelicRewardUI>().Init(this, gameManager, font);
         gameObject.AddComponent<BattleFocus>().Init(this, gameManager);
-        gameObject.AddComponent<StageBackdrop>().Init(gameManager, FindBackground(),
-            bossMoveText != null ? bossMoveText.font : null);
+        gameObject.AddComponent<StageBackdrop>().Init(gameManager, FindBackground(), font);
 
         if (!startOnPlay) return;
 
@@ -134,6 +237,159 @@ public class BattleUI : MonoBehaviour
         var source = fromMenu ? GameSession.SeatClasses : seatClasses;
         GameSession.HasSelection = false;
         StartBattle(source, fromMenu);
+    }
+
+    void Update() => UpdateTimerUI();
+
+    void HandleMouseSlotClick(int targetPlayerIndex, int slotIndex)
+    {
+        if (targetPlayerIndex < 0 || targetPlayerIndex >= gameManager.Players.Count) return;
+        var target = gameManager.Players[targetPlayerIndex];
+        if (slotIndex < 0 || slotIndex >= target.slots.Length) return;
+
+        if (target.slots[slotIndex] != null)
+        {
+            int ownerActor = target.slotPlayedBy[slotIndex];
+            if (MouseAllowedFor(ownerActor))
+            {
+                mouseActivePlayer = ownerActor;
+                ActivateSlot(ownerActor, targetPlayerIndex, slotIndex);
+            }
+            return;
+        }
+
+        int actor = ActiveMouseActorWithSelection();
+        if (actor >= 0) ActivateSlot(actor, targetPlayerIndex, slotIndex);
+    }
+
+    void HandleMouseEnemyClick(int enemyIndex)
+    {
+        int actor = ActiveMouseActorWantingTarget();
+        if (actor >= 0) ActivateEnemy(actor, enemyIndex);
+    }
+
+    void HandleMouseEndTurnClick()
+    {
+        if (actionFilter != null)
+        {
+            int p = CurrentPlayerIndex();
+            if (MouseAllowedFor(p)) EndTurnPressed(p);
+            return;
+        }
+
+        int kbm = KeyboardMousePlayerIndex();
+        if (kbm >= 0)
+        {
+            ToggleReadyPressed(kbm);
+            return;
+        }
+
+        if (HasUnassignedDevice())
+        {
+            ClearAllSelections();
+            gameManager.ForceEndAllTurns();
+        }
+    }
+
+    void EnsureTimerUI()
+    {
+        if (turnTimerText != null)
+        {
+            timerLabel = turnTimerText;
+            timerLabel.gameObject.SetActive(false);
+            return;
+        }
+
+        var canvas = bossSprite != null ? bossSprite.canvas
+                   : endTurnButton != null ? endTurnButton.GetComponentInParent<Canvas>()
+                   : GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+        canvas = canvas.rootCanvas;
+
+        timerRoot = new GameObject("TurnTimer", typeof(RectTransform), typeof(Image), typeof(Outline));
+        var rt = (RectTransform)timerRoot.transform;
+        rt.SetParent(canvas.transform, false);
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -14f);
+        rt.sizeDelta = new Vector2(190f, 52f);
+
+        var bg = timerRoot.GetComponent<Image>();
+        bg.color = new Color(0.08f, 0.05f, 0.08f, 0.85f);
+        bg.raycastTarget = false;
+
+        var outline = timerRoot.GetComponent<Outline>();
+        outline.effectColor = new Color(1f, 0.84f, 0.3f, 0.9f);
+        outline.effectDistance = new Vector2(3f, 3f);
+
+        // Barra de progresso na parte inferior da caixa do timer.
+        var barBg = new GameObject("BarBg", typeof(RectTransform), typeof(Image));
+        var barBgRt = (RectTransform)barBg.transform;
+        barBgRt.SetParent(rt, false);
+        barBgRt.anchorMin = new Vector2(0.08f, 0.12f);
+        barBgRt.anchorMax = new Vector2(0.92f, 0.24f);
+        barBgRt.offsetMin = barBgRt.offsetMax = Vector2.zero;
+        var barBgImg = barBg.GetComponent<Image>();
+        barBgImg.color = new Color(0f, 0f, 0f, 0.6f);
+        barBgImg.raycastTarget = false;
+
+        var barFill = new GameObject("BarFill", typeof(RectTransform), typeof(Image));
+        var fillRt = (RectTransform)barFill.transform;
+        fillRt.SetParent(barBgRt, false);
+        fillRt.anchorMin = Vector2.zero;
+        fillRt.anchorMax = Vector2.one;
+        fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
+        timerFill = barFill.GetComponent<Image>();
+        timerFill.color = new Color(1f, 0.84f, 0.3f, 1f);
+        timerFill.raycastTarget = false;
+
+        var textGo = new GameObject("Label", typeof(RectTransform));
+        var trt = (RectTransform)textGo.transform;
+        trt.SetParent(rt, false);
+        trt.anchorMin = new Vector2(0f, 0.22f);
+        trt.anchorMax = Vector2.one;
+        trt.offsetMin = trt.offsetMax = Vector2.zero;
+
+        var tmp = textGo.AddComponent<TextMeshProUGUI>();
+        if (bossMoveText != null && bossMoveText.font != null) tmp.font = bossMoveText.font;
+        tmp.text = "30s";
+        tmp.fontSize = 24f;
+        tmp.color = Color.white;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.raycastTarget = false;
+        TextStyle.Apply3D(tmp, 1f);
+        timerLabel = tmp;
+
+        timerRoot.SetActive(false);
+    }
+
+    void UpdateTimerUI()
+    {
+        bool show = gameManager != null && gameManager.Phase == GamePhase.PlayerTurn && gameManager.HasTurnTimer;
+        if (timerRoot != null) timerRoot.SetActive(show);
+        else if (timerLabel != null) timerLabel.gameObject.SetActive(show);
+
+        if (!show || timerLabel == null) return;
+
+        float remaining = gameManager.TurnTimeRemaining;
+        int secs = Mathf.CeilToInt(remaining);
+        timerLabel.text = $"{secs}s";
+
+        bool urgent = remaining <= 5f;
+        Color accent = urgent ? new Color(1f, 0.32f, 0.25f, 1f) : new Color(1f, 0.84f, 0.3f, 1f);
+        timerLabel.color = urgent ? accent : Color.white;
+
+        if (timerFill != null)
+        {
+            float ratio = gameManager.turnTimerSeconds > 0f ? Mathf.Clamp01(remaining / gameManager.turnTimerSeconds) : 0f;
+            timerFill.rectTransform.anchorMax = new Vector2(ratio, 1f);
+            timerFill.color = accent;
+        }
+        if (timerRoot != null)
+        {
+            float pulse = urgent ? 1f + 0.06f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 8f)) : 1f;
+            timerRoot.transform.localScale = Vector3.one * pulse;
+        }
     }
 
     // Comeca a partida com as classes de cada assento (vazio = assento livre).
@@ -195,7 +451,7 @@ public class BattleUI : MonoBehaviour
         var trigger = bossSprite.GetComponent<EventTrigger>();
         if (trigger == null) trigger = bossSprite.gameObject.AddComponent<EventTrigger>();
         var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
-        entry.callback.AddListener(_ => { if (MouseAllowed() && gameManager.IsBossStage) ActivateEnemy(0); });
+        entry.callback.AddListener(_ => { if (gameManager.IsBossStage) HandleMouseEnemyClick(0); });
         trigger.triggers.Add(entry);
 
         bossOutline = bossSprite.gameObject.AddComponent<Outline>();
@@ -209,8 +465,24 @@ public class BattleUI : MonoBehaviour
         if (bossOutline == null) return;
         bool on = targeting && gameManager.IsBossStage && gameManager.BossEnemy != null && gameManager.BossEnemy.IsAlive;
         bossOutline.enabled = on;
-        float d = on && FocusedEnemy == 0 ? 7f : 4f;
+        float d = on && AnyPlayerFocusedEnemy(0) ? 7f : 4f;
         bossOutline.effectDistance = new Vector2(d, d);
+    }
+
+    bool AnyPlayerWantsTarget()
+    {
+        for (int i = 0; i < gameManager.Players.Count; i++)
+            if (gameManager.Players[i].IsAlive && !gameManager.IsPlayerReady(i) && WantsTargetFor(i))
+                return true;
+        return false;
+    }
+
+    bool AnyPlayerFocusedEnemy(int enemyIndex)
+    {
+        for (int i = 0; i < gameManager.Players.Count; i++)
+            if (gameManager.Players[i].IsAlive && !gameManager.IsPlayerReady(i) && WantsTargetFor(i) && FocusedEnemyFor(i) == enemyIndex)
+                return true;
+        return false;
     }
 
     public RectTransform GetEnemyAnchor(EnemyState enemy)
@@ -248,7 +520,7 @@ public class BattleUI : MonoBehaviour
 
     void OnPhaseChanged(GamePhase phase)
     {
-        if (phase != GamePhase.PlayerTurn) ClearPending();
+        if (phase != GamePhase.PlayerTurn) ClearAllSelections();
         if (phase != GamePhase.BossRoll) return;
 
         SyncEnemyViews();
@@ -310,82 +582,115 @@ public class BattleUI : MonoBehaviour
     bool Allowed(GuideAction action, int player, int index, CardData card) =>
         actionFilter == null || actionFilter(action, player, index, card);
 
-    public void ActivateHandCard(CardData card)
+    public void ActivateHandCard(CardData card) => ActivateHandCard(CurrentPlayerIndex(), card);
+
+    public void ActivateHandCard(int playerIndex, CardData card)
     {
-        if (!Allowed(GuideAction.HandCard, -1, -1, card)) return;
-        ClearPending();
-        selected = selected == card ? null : card;
+        if (playerIndex < 0 || playerIndex >= selections.Length) return;
+        if (!Allowed(GuideAction.HandCard, playerIndex, -1, card)) return;
+        var sel = selections[playerIndex];
+        sel.ClearPending();
+        sel.card = sel.card == card ? null : card;
         Refresh();
     }
 
-    public void ClearSelection()
+    public void ClearSelection() => ClearSelection(CurrentPlayerIndex());
+
+    public void ClearSelection(int playerIndex)
     {
-        ClearPending();
-        selected = null;
+        if (playerIndex < 0 || playerIndex >= selections.Length) return;
+        selections[playerIndex].ClearAll();
         Refresh();
+    }
+
+    public void ClearAllSelections()
+    {
+        for (int i = 0; i < selections.Length; i++) selections[i].ClearAll();
     }
 
     // Volta da escolha de alvo para a escolha de slot (a carta continua selecionada).
-    public void CancelTarget()
+    public void CancelTarget() => CancelTarget(CurrentPlayerIndex());
+
+    public void CancelTarget(int playerIndex)
     {
-        ClearPending();
+        if (playerIndex < 0 || playerIndex >= selections.Length) return;
+        selections[playerIndex].ClearPending();
         Refresh();
     }
 
-    void ClearPending()
+    void ClearPending() => ClearPending(CurrentPlayerIndex());
+
+    void ClearPending(int playerIndex)
     {
-        pendingPlayer = pendingSlot = -1;
-        FocusedEnemy = -1;
+        if (playerIndex < 0 || playerIndex >= selections.Length) return;
+        selections[playerIndex].ClearPending();
     }
 
-    public void EndTurnPressed()
+    public void EndTurnPressed() => EndTurnPressed(CurrentPlayerIndex());
+
+    public void EndTurnPressed(int playerIndex)
     {
-        if (!Allowed(GuideAction.EndTurn, -1, -1, null)) return;
-        ClearPending();
-        selected = null;
-        gameManager.EndTurn();
+        if (!Allowed(GuideAction.EndTurn, playerIndex, -1, null)) return;
+        if (playerIndex >= 0 && playerIndex < selections.Length) selections[playerIndex].ClearAll();
+        gameManager.EndTurn(playerIndex);
     }
 
-    public void ActivateSlot(int playerIndex, int slotIndex)
+    public void ToggleReadyPressed(int playerIndex)
     {
-        if (playerIndex < 0) return;
+        if (actionFilter != null) { EndTurnPressed(playerIndex); return; }
+        if (playerIndex >= 0 && playerIndex < selections.Length) selections[playerIndex].ClearAll();
+        gameManager.TogglePlayerReady(playerIndex);
+    }
 
-        var slotCard = gameManager.Players[playerIndex].slots[slotIndex];
-        if (!Allowed(GuideAction.Slot, playerIndex, slotIndex, slotCard != null ? slotCard : selected)) return;
+    public void ActivateSlot(int targetPlayerIndex, int slotIndex) =>
+        ActivateSlot(CurrentPlayerIndex(), targetPlayerIndex, slotIndex);
+
+    public void ActivateSlot(int actorPlayerIndex, int targetPlayerIndex, int slotIndex)
+    {
+        if (actorPlayerIndex < 0 || actorPlayerIndex >= selections.Length) return;
+        if (targetPlayerIndex < 0 || targetPlayerIndex >= gameManager.Players.Count) return;
+
+        var sel = selections[actorPlayerIndex];
+        var slotCard = gameManager.Players[targetPlayerIndex].slots[slotIndex];
+        if (!Allowed(GuideAction.Slot, targetPlayerIndex, slotIndex, slotCard != null ? slotCard : sel.card)) return;
 
         if (slotCard != null)
         {
-            if (gameManager.ReturnCard(playerIndex, slotIndex)) { ClearPending(); selected = null; }
+            if (gameManager.ReturnCard(actorPlayerIndex, targetPlayerIndex, slotIndex)) sel.ClearAll();
             return;
         }
 
-        if (selected == null) return;
+        if (sel.card == null) return;
 
-        if (gameManager.NeedsTarget(selected))
+        if (gameManager.NeedsTarget(sel.card))
         {
-            pendingPlayer = playerIndex;
-            pendingSlot = slotIndex;
+            sel.pendingPlayer = targetPlayerIndex;
+            sel.pendingSlot = slotIndex;
             Refresh();
             return;
         }
 
-        if (gameManager.PlayCard(selected, playerIndex, slotIndex)) selected = null;
+        if (gameManager.PlayCard(actorPlayerIndex, sel.card, targetPlayerIndex, slotIndex)) sel.card = null;
     }
 
     // Clique/confirmacao num inimigo: define o alvo da carta de Espadas selecionada.
-    // Sem slot escolhido antes, a carta vai para o primeiro slot livre do jogador da vez.
-    public void ActivateEnemy(int enemyIndex)
+    // Sem slot escolhido antes, a carta vai para o primeiro slot livre do proprio jogador.
+    public void ActivateEnemy(int enemyIndex) => ActivateEnemy(CurrentPlayerIndex(), enemyIndex);
+
+    public void ActivateEnemy(int actorPlayerIndex, int enemyIndex)
     {
-        if (selected == null || selected.suit != Suit.Spades) return;
-        if (!Allowed(GuideAction.Enemy, -1, enemyIndex, selected)) return;
+        if (actorPlayerIndex < 0 || actorPlayerIndex >= selections.Length) return;
+        var sel = selections[actorPlayerIndex];
+        if (sel.card == null || sel.card.suit != Suit.Spades) return;
+        if (!Allowed(GuideAction.Enemy, actorPlayerIndex, enemyIndex, sel.card)) return;
         var enemies = gameManager.Enemies;
         if (enemyIndex < 0 || enemyIndex >= enemies.Count || !enemies[enemyIndex].IsAlive) return;
 
-        int playerIndex = pendingSlot >= 0 ? pendingPlayer : CurrentPlayerIndex();
-        int slotIndex = pendingSlot >= 0 ? pendingSlot : -1;
+        int playerIndex = sel.pendingSlot >= 0 ? sel.pendingPlayer : actorPlayerIndex;
+        int slotIndex = sel.pendingSlot >= 0 ? sel.pendingSlot : -1;
 
-        if (gameManager.PlayCard(selected, playerIndex, slotIndex, enemyIndex)) selected = null;
-        ClearPending();
+        if (gameManager.PlayCard(actorPlayerIndex, sel.card, playerIndex, slotIndex, enemyIndex)) sel.card = null;
+        sel.ClearPending();
         Refresh();
     }
 
@@ -451,7 +756,7 @@ public class BattleUI : MonoBehaviour
             rt.localScale = Vector3.one * scale;
             if (zigzag && i % 2 == 1) rt.SetAsLastSibling(); // os de baixo ficam na frente
             view.Bind(enemies[i], i);
-            view.Clicked += v => { if (MouseAllowed()) ActivateEnemy(v.Index); };
+            view.Clicked += v => HandleMouseEnemyClick(v.Index);
             enemyViews.Add(view);
             UiJuice.On(view).Pop(0.35f, i * 0.09f); // entram um de cada vez
         }
@@ -619,12 +924,18 @@ public class BattleUI : MonoBehaviour
     {
         var players = gameManager.Players;
 
+        bool isPlayerTurn = gameManager.Phase == GamePhase.PlayerTurn;
         for (int seat = 0; seat < panels.Length; seat++)
         {
             int playerIndex = seatOfPlayer.IndexOf(seat);
             bool exists = playerIndex >= 0 && playerIndex < players.Count;
             panels[seat].SetVisible(exists);
-            if (exists) panels[seat].Refresh(players[playerIndex], players[playerIndex] == gameManager.CurrentPlayer, selected);
+            if (exists)
+            {
+                bool ready = gameManager.IsPlayerReady(playerIndex);
+                if (ready && playerIndex < selections.Length) selections[playerIndex].ClearAll();
+                panels[seat].Refresh(players[playerIndex], isPlayerTurn, ready, SelectedFor(playerIndex));
+            }
         }
 
         if (gameManager.Enemies.Count == 0) return;
@@ -648,15 +959,36 @@ public class BattleUI : MonoBehaviour
             if (bossArmorText != null) bossArmorText.text = boss.armor.ToString();
             if (bossBlockText != null) bossBlockText.text = boss.block.ToString();
             if (bossThornsText != null) bossThornsText.text = boss.thorns.ToString();
+            if (bossMoveText != null && boss.currentAttack != null)
+            {
+                string desc = boss.currentAttack.Describe();
+                bossMoveText.text = boss.paralyzed ? $"[PARALISADO] {desc}" : desc;
+            }
         }
 
-        bool targeting = gameManager.Phase == GamePhase.PlayerTurn && WantsTarget;
+        bool targeting = isPlayerTurn && AnyPlayerWantsTarget();
         var incoming = IncomingDamage();
         for (int i = 0; i < enemyViews.Count; i++)
-            enemyViews[i].Refresh(incoming[i], targeting, targeting && FocusedEnemy == i);
+            enemyViews[i].Refresh(incoming[i], targeting, targeting && AnyPlayerFocusedEnemy(i));
         RefreshBossTarget(targeting);
 
-        endTurnButton.interactable = gameManager.Phase == GamePhase.PlayerTurn;
+        if (endTurnButton != null)
+        {
+            int kbm = KeyboardMousePlayerIndex();
+            bool hasMouse = kbm >= 0 || HasUnassignedDevice();
+            endTurnButton.interactable = isPlayerTurn && hasMouse && (kbm < 0 || players[kbm].IsAlive);
+            if (endTurnLabel != null)
+            {
+                if (!isPlayerTurn)
+                    endTurnLabel.text = string.IsNullOrEmpty(endTurnDefaultLabel) ? "End Turn" : endTurnDefaultLabel;
+                else if (kbm >= 0)
+                    endTurnLabel.text = gameManager.IsPlayerReady(kbm) ? "Pronto ✓" : "Pronto";
+                else if (HasUnassignedDevice())
+                    endTurnLabel.text = "End Turn";
+                else
+                    endTurnLabel.text = $"Prontos: {gameManager.ReadyAliveCount}/{gameManager.AlivePlayerCount}";
+            }
+        }
 
         if (gameManager.Phase == GamePhase.Lost) Debug.Log("Derrota");
     }
@@ -664,10 +996,10 @@ public class BattleUI : MonoBehaviour
     // Chamado pelo BattleFocus quando o foco do controle muda de inimigo.
     public void RefreshEnemyFocus()
     {
-        bool targeting = gameManager.Phase == GamePhase.PlayerTurn && WantsTarget;
+        bool targeting = gameManager.Phase == GamePhase.PlayerTurn && AnyPlayerWantsTarget();
         var incoming = IncomingDamage();
         for (int i = 0; i < enemyViews.Count; i++)
-            enemyViews[i].Refresh(incoming[i], targeting, targeting && FocusedEnemy == i);
+            enemyViews[i].Refresh(incoming[i], targeting, targeting && AnyPlayerFocusedEnemy(i));
         RefreshBossTarget(targeting);
     }
 }

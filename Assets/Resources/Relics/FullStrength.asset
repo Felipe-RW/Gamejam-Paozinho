@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d82debbed804d5409b3298f3614c7e1, type: 3}
+  m_Name: FullStrength
+  m_EditorClassIdentifier: Assembly-CSharp::RelicData
+  id: FullStrength
+  displayName: "For\xE7a Total"
+  description: Com 35% ou menos de HP, recebe +2 pontos extras no naipe da classe.
+  rarity: 2
+  effect: 5
+  icon: {fileID: 3694609330789066741, guid: c957c5e7e6fd67f4aad7ca7865eedd64, type: 3}
+  intValue: 2
+  threshold: 0.35
+  procChance: 1
+  shopPrice: 35

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d82debbed804d5409b3298f3614c7e1, type: 3}
+  m_Name: LightningStrike
+  m_EditorClassIdentifier: Assembly-CSharp::RelicData
+  id: LightningStrike
+  displayName: "Ataque Rel\xE2mpago"
+  description: "Ao atacar um inimigo, tem 25% de chance de deix\xE1-lo Paralisado."
+  rarity: 1
+  effect: 2
+  icon: {fileID: 973991209122068059, guid: 6aa01caef7fc66c49a1e0af84b2c2ee1, type: 3}
+  intValue: 1
+  threshold: 0
+  procChance: 0.25
+  shopPrice: 20

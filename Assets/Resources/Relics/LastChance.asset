@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d82debbed804d5409b3298f3614c7e1, type: 3}
+  m_Name: LastChance
+  m_EditorClassIdentifier: Assembly-CSharp::RelicData
+  id: LastChance
+  displayName: "\xDAltima Chance"
+  description: Ao sofrer um ataque e ficar com 5 de HP ou menos, tem 50% de chance de recuperar totalmente o HP.
+  rarity: 2
+  effect: 4
+  icon: {fileID: 3435528371625913387, guid: 06b5d7c29ed9a8447aab9a311a6a4542, type: 3}
+  intValue: 5
+  threshold: 5
+  procChance: 0.5
+  shopPrice: 35

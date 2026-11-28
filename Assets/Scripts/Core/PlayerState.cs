@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 public class PlayerState
 {
     public readonly ClassData classData;
@@ -7,9 +9,11 @@ public class PlayerState
     public readonly int[] slotPlayedBy;
     // Indice do inimigo alvo de cada slot (usado pelas cartas de Espadas).
     public readonly int[] slotTarget;
+    public readonly List<RelicData> relics = new();
 
     public int health;
     public int block;
+    public int diamondsPlayedCount;
 
     public bool IsAlive => health > 0;
 
@@ -45,4 +49,29 @@ public class PlayerState
         health = System.Math.Max(0, health - (amount - absorbed));
         return absorbed;
     }
+
+    public void AddRelic(RelicData relic)
+    {
+        if (relic != null) relics.Add(relic);
+    }
+
+    public bool HasRelic(RelicEffect effect) => CountRelics(effect) > 0;
+
+    public int CountRelics(RelicEffect effect)
+    {
+        int count = 0;
+        for (int i = 0; i < relics.Count; i++)
+            if (relics[i] != null && relics[i].effect == effect) count++;
+        return count;
+    }
+
+    public RelicData GetRelic(RelicEffect effect)
+    {
+        for (int i = 0; i < relics.Count; i++)
+            if (relics[i] != null && relics[i].effect == effect) return relics[i];
+        return null;
+    }
+
+    public bool IsAtOrBelowHealthFraction(float fraction) =>
+        IsAlive && health <= classData.maxHealth * fraction + 0.0001f;
 }

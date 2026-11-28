@@ -68,6 +68,7 @@ public class PrologueDirector : MonoBehaviour
     class Step
     {
         public StepKind kind;
+        public int actor;
         public CardData card;
         public int owner;          // jogador dono do slot
         public int enemy = -1;     // alvo (Espadas)
@@ -180,6 +181,7 @@ public class PrologueDirector : MonoBehaviour
         yield return Caption(scoutsLine, 2.5f);
 
         guided = true;
+        gm.pauseTurnTimer = true;
         int n = gm.Players.Count;
         var plan = new List<Lesson>[n];
         var slotsUsed = new int[n];
@@ -205,11 +207,12 @@ public class PrologueDirector : MonoBehaviour
                 ? "Quando terminar, passe a vez. As cartas agem no fim da rodada."
                 : $"{ClassName(p)}: passe a vez.");
             firstEndTurn = false;
-            step = new Step { kind = StepKind.EndTurn };
-            yield return WaitUntil(() => gm.Phase != GamePhase.PlayerTurn || gm.CurrentPlayer != gm.Players[p]);
+            step = new Step { kind = StepKind.EndTurn, actor = p };
+            yield return WaitUntil(() => gm.Phase != GamePhase.PlayerTurn || gm.IsPlayerReady(p));
             step = null;
         }
         guided = false;
+        gm.pauseTurnTimer = false;
 
         // Resolucao e ataque dos inimigos, explicados enquanto acontecem.
         yield return WaitUntil(() => gm.Phase == GamePhase.BossTurn || gm.Phase == GamePhase.PlayerTurn || stageCleared);
@@ -221,9 +224,11 @@ public class PrologueDirector : MonoBehaviour
         if (!stageCleared && deferred.Count > 0)
         {
             guided = true;
+            gm.pauseTurnTimer = true;
             yield return WaitTurn(0);
             foreach (var lesson in deferred) yield return Teach(0, lesson);
             guided = false;
+            gm.pauseTurnTimer = false;
         }
         if (!stageCleared) ShowCaption(freePlayLine);
         yield return WaitUntil(() => stageCleared);
@@ -287,7 +292,7 @@ public class PrologueDirector : MonoBehaviour
         if (lesson.suit == player.classData.suit) text += $" Seu naipe: +{gm.suitBonus}!";
         ShowCaption(text);
 
-        step = new Step { kind = StepKind.PlayCard, card = card, owner = owner, enemy = lesson.suit == Suit.Spades ? 0 : -1 };
+        step = new Step { kind = StepKind.PlayCard, actor = p, card = card, owner = owner, enemy = lesson.suit == Suit.Spades ? 0 : -1 };
         yield return WaitUntil(() => Array.IndexOf(gm.Players[owner].slots, card) >= 0);
         step = null;
         yield return Wait(0.35f);
@@ -308,14 +313,14 @@ public class PrologueDirector : MonoBehaviour
         switch (action)
         {
             case BattleUI.GuideAction.HandCard:
-                return step.kind == StepKind.PlayCard && card == step.card;
+                return step.kind == StepKind.PlayCard && (player < 0 || player == step.actor) && card == step.card;
             case BattleUI.GuideAction.Slot:
                 return step.kind == StepKind.PlayCard && player == step.owner && card == step.card
                        && gm.Players[player].slots[index] == null;
             case BattleUI.GuideAction.Enemy:
-                return step.kind == StepKind.PlayCard && index == step.enemy;
+                return step.kind == StepKind.PlayCard && (player < 0 || player == step.actor) && index == step.enemy;
             case BattleUI.GuideAction.EndTurn:
-                return step.kind == StepKind.EndTurn;
+                return step.kind == StepKind.EndTurn && (player < 0 || player == step.actor);
         }
         return false;
     }
@@ -326,16 +331,16 @@ public class PrologueDirector : MonoBehaviour
         if (step == null || gm.Phase != GamePhase.PlayerTurn) return null;
         if (step.kind == StepKind.EndTurn) return (RectTransform)ui.EndTurnButton.transform;
 
-        if (ui.Selected != step.card)
+        if (ui.SelectedFor(step.actor) != step.card)
         {
-            var panel = ui.GetPanel(gm.CurrentPlayer);
+            var panel = ui.GetPanel(gm.Players[step.actor]);
             if (panel == null) return null;
             foreach (var v in panel.HandViews)
                 if (v != null && v.Data == step.card) return (RectTransform)v.transform;
             return null;
         }
 
-        if (ui.IsChoosingTarget)
+        if (ui.IsChoosingTargetFor(step.actor))
             return ui.EnemyTargetRect(step.enemy);
 
         var owner = gm.Players[step.owner];

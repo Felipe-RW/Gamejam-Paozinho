@@ -61,6 +61,10 @@ public class BattleEffects : MonoBehaviour
         gm.OnPlayerDamaged += OnPlayerDamaged;
         gm.OnPlayerRevived += OnPlayerRevived;
         gm.OnEffectApplied += OnEffectApplied;
+        gm.OnRelicTriggered += OnRelicTriggered;
+        gm.OnEnemyParalyzed += OnEnemyParalyzed;
+        gm.OnEnemyParalyzedSkipped += OnEnemyParalyzedSkipped;
+        gm.OnEnemyBlockStripped += OnEnemyBlockStripped;
         SetOverlayAlpha(0f);
     }
 
@@ -76,6 +80,10 @@ public class BattleEffects : MonoBehaviour
         gm.OnPlayerDamaged -= OnPlayerDamaged;
         gm.OnPlayerRevived -= OnPlayerRevived;
         gm.OnEffectApplied -= OnEffectApplied;
+        gm.OnRelicTriggered -= OnRelicTriggered;
+        gm.OnEnemyParalyzed -= OnEnemyParalyzed;
+        gm.OnEnemyParalyzedSkipped -= OnEnemyParalyzedSkipped;
+        gm.OnEnemyBlockStripped -= OnEnemyBlockStripped;
     }
 
     void OnCardDealStart(PlayerState player, CardData card)
@@ -410,6 +418,55 @@ public class BattleEffects : MonoBehaviour
                 fx.Flipbook("sparks", anchor, 0.8f, Gold);
                 break;
         }
+    }
+
+    // ---------- Reliquias ----------
+
+    void OnRelicTriggered(PlayerState player, RelicData relic)
+    {
+        if (player == null || relic == null) return;
+        var anchor = battleUI.GetPlayerAnchor(player);
+        if (anchor == null) return;
+
+        var portrait = battleUI.GetPlayerPortrait(player);
+        switch (relic.effect)
+        {
+            case RelicEffect.CardCycle:
+                fx.Flipbook("magic", anchor, 1.15f, Gold);
+                fx.Number(anchor, "GIRO!", Gold, 1.0f);
+                break;
+            case RelicEffect.LastChance:
+                fx.Flipbook("glow", anchor, 1.35f, Gold);
+                fx.Flipbook("magic", anchor, 1.2f, Heal, 0f, default, 0.08f);
+                fx.Flash(portrait, new Color(Gold.r, Gold.g, Gold.b, 0.9f), 0.5f);
+                fx.Number(anchor, "ÚLTIMA CHANCE!", Heal, 1.1f);
+                if (portrait != null) UiJuice.On(portrait).Pop(0.4f);
+                break;
+        }
+    }
+
+    void OnEnemyParalyzed(EnemyState enemy)
+    {
+        var anchor = battleUI.GetEnemyAnchor(enemy);
+        if (anchor == null) return;
+        fx.Flipbook("sparks", anchor, 1.1f, new Color(0.55f, 0.85f, 1f));
+        fx.Number(anchor, "PARALISADO!", new Color(0.55f, 0.85f, 1f), 0.95f);
+    }
+
+    void OnEnemyParalyzedSkipped(EnemyState enemy)
+    {
+        var anchor = battleUI.GetEnemyAnchor(enemy);
+        if (anchor == null) return;
+        fx.Flipbook("sparks", anchor, 1.1f, new Color(0.55f, 0.85f, 1f));
+        fx.Number(anchor, "PARALISADO", new Color(0.55f, 0.85f, 1f), 1.0f);
+        UiJuice.On(anchor).Shake(6f * shakeIntensity, 0.25f);
+    }
+
+    void OnEnemyBlockStripped(EnemyState enemy, int amount)
+    {
+        var anchor = battleUI.GetEnemyAnchor(enemy);
+        if (anchor == null) return;
+        fx.Number(anchor, $"-{amount} BLQ", Steel, 0.8f);
     }
 
     // ---------- Utilidades ----------

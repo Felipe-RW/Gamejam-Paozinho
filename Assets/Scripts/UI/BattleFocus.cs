@@ -5,9 +5,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// Navegacao por foco (d-pad/setas) para quem joga com controle ou teclado.
-// So o dispositivo dono do jogador da vez controla a batalha.
-// O foco so aparece depois que uma tecla/botao de navegacao e usado e some quando o mouse e usado.
+// Navegacao simultanea por foco (d-pad/setas) para cada jogador com controle ou teclado.
+// Cada jogador tem seu proprio cursor colorido e navega de forma independente.
+// O foco de um jogador so aparece depois que uma tecla/botao de navegacao dele e usado e some quando o mouse e usado (apenas para quem usa teclado/mouse).
 public class BattleFocus : MonoBehaviour
 {
     enum Kind { Hand, Slots, EndTurn, Enemies }
@@ -19,44 +19,62 @@ public class BattleFocus : MonoBehaviour
         public int count;
     }
 
+    class PlayerCursor
+    {
+        public int index;
+        public RectTransform rect;
+        public PlayerPanelView handPanel;
+        public int row, col;
+        public bool wasChoosing;
+        public bool navActive;
+        public readonly List<Row> rows = new();
+        public readonly List<int> aliveEnemies = new();
+    }
+
+    static readonly Color[] PlayerColors =
+    {
+        new(1f, 0.9f, 0.2f),    // P1: Dourado
+        new(0.25f, 0.9f, 1f),   // P2: Ciano
+        new(0.35f, 1f, 0.45f),  // P3: Verde
+        new(1f, 0.45f, 0.85f),  // P4: Magenta
+    };
+
     BattleUI ui;
     GameManager gm;
-    RectTransform cursor;
-    PlayerPanelView handPanel;
     Selectable highlighted;
     Vector3 highlightedScale;
-    PlayerState lastPlayer;
-    readonly List<Row> rows = new();
-    readonly List<int> aliveEnemies = new();
+    readonly PlayerCursor[] cursors = new PlayerCursor[4];
     readonly Vector3[] corners = new Vector3[4];
-    int row, col;
-    bool wasChoosing;
-    bool navActive;
 
     public void Init(BattleUI battleUI, GameManager manager)
     {
         ui = battleUI;
         gm = manager;
-        BuildCursor();
+        for (int i = 0; i < cursors.Length; i++)
+            cursors[i] = new PlayerCursor { index = i, rect = BuildCursor(i) };
     }
 
-    void BuildCursor()
+    RectTransform BuildCursor(int index)
     {
-        var canvas = ui.EndTurnButton.GetComponentInParent<Canvas>().rootCanvas;
-        var go = new GameObject("FocusCursor", typeof(RectTransform), typeof(Image), typeof(Outline));
-        cursor = (RectTransform)go.transform;
-        cursor.SetParent(canvas.transform, false);
-        cursor.anchorMin = cursor.anchorMax = cursor.pivot = new Vector2(0.5f, 0.5f);
+        var canvas = ui.EndTurnButton != null
+            ? ui.EndTurnButton.GetComponentInParent<Canvas>().rootCanvas
+            : GetComponentInParent<Canvas>().rootCanvas;
+        var go = new GameObject($"FocusCursor_P{index + 1}", typeof(RectTransform), typeof(Image), typeof(Outline));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(canvas.transform, false);
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
 
+        Color c = PlayerColors[index % PlayerColors.Length];
         var image = go.GetComponent<Image>();
-        image.color = new Color(1f, 0.9f, 0.2f, 0.25f);
+        image.color = new Color(c.r, c.g, c.b, 0.22f);
         image.raycastTarget = false;
 
         var outline = go.GetComponent<Outline>();
-        outline.effectColor = new Color(1f, 0.9f, 0.2f, 1f);
+        outline.effectColor = new Color(c.r, c.g, c.b, 1f);
         outline.effectDistance = new Vector2(4f, 4f);
 
         go.SetActive(false);
+        return rt;
     }
 
     IEnumerable<int> Joined()
@@ -72,18 +90,28 @@ public class BattleFocus : MonoBehaviour
         }
     }
 
-    bool Pressed(Func<int, bool> check)
+    bool DeviceOwnedByOther(int dev, int playerIndex)
     {
-        int dev = ui.CurrentDevice;
+        for (int i = 0; i < gm.Players.Count; i++)
+            if (i != playerIndex && ui.DeviceOf(i) == dev) return true;
+        return false;
+    }
+
+    bool Pressed(int playerIndex, Func<int, bool> check)
+    {
+        int dev = ui.DeviceOf(playerIndex);
         if (dev != PlayerInputs.None) return check(dev);
+
+        // Sem menu (teste no editor): apenas o jogador 0 aceita dispositivos nao atribuidos.
+        if (playerIndex != 0) return false;
         foreach (int any in PlayerInputs.Devices())
-            if (check(any)) return true;
+            if (!DeviceOwnedByOther(any, playerIndex) && check(any)) return true;
         return false;
     }
 
     void Update()
     {
-        if (gm.Players.Count == 0) { Hide(); return; }
+        if (gm.Players.Count == 0) { HideAll(); return; }
 
         bool menuOpen = gm.menuPanel != null && gm.menuPanel.activeSelf;
         bool defeatOpen = gm.defeatPanel != null && gm.defeatPanel.activeSelf;
@@ -97,48 +125,66 @@ public class BattleFocus : MonoBehaviour
 
         if (gm.Phase != GamePhase.PlayerTurn || menuOpen) { HideAll(); return; }
 
-        var current = gm.CurrentPlayer;
-        if (current != lastPlayer)
-        {
-            lastPlayer = current;
-            row = col = 0;
-        }
-
-        bool choosing = ui.IsChoosingTarget;
-        if (choosing != wasChoosing)
-        {
-            wasChoosing = choosing;
-            if (choosing) row = col = 0;
-        }
-
-        BuildRows(current);
-        row = Mathf.Clamp(row, 0, rows.Count - 1);
-        col = Mathf.Clamp(col, 0, rows[row].count - 1);
-
-        if (MouseUsed()) navActive = false;
-        if (!navActive)
-        {
-            if (!NavPressed()) { HideAll(); return; }
-            navActive = true;
-            // Seta/confirmar so mostram o foco onde ele esta (sem mover nem confirmar algo invisivel).
-            // Cancelar age direto, para desfazer uma selecao feita com o mouse.
-            if (!Pressed(PlayerInputs.Cancel)) { Place(current); return; }
-        }
-
-        if (ReadInput(current)) return;
-        Place(current);
+        bool mouseUsed = MouseUsed();
+        for (int p = 0; p < gm.Players.Count && p < cursors.Length; p++)
+            UpdatePlayerCursor(cursors[p], mouseUsed);
+        for (int p = gm.Players.Count; p < cursors.Length; p++)
+            HideCursor(cursors[p]);
     }
 
-    bool NavPressed() =>
-        Pressed(PlayerInputs.Up) || Pressed(PlayerInputs.Down) || Pressed(PlayerInputs.Left) ||
-        Pressed(PlayerInputs.Right) || Pressed(PlayerInputs.Submit) || Pressed(PlayerInputs.Cancel);
+    void UpdatePlayerCursor(PlayerCursor c, bool mouseUsed)
+    {
+        int p = c.index;
+        var player = gm.Players[p];
+        if (!player.IsAlive)
+        {
+            HideCursor(c);
+            return;
+        }
 
-    // Mouse mexido ou clicado durante a vez de quem joga com teclado/mouse.
+        if (gm.IsPlayerReady(p))
+        {
+            HideCursor(c);
+            if (ui.actionFilter == null && Pressed(p, PlayerInputs.Cancel))
+                gm.SetPlayerReady(p, false);
+            return;
+        }
+
+        bool choosing = ui.IsChoosingTargetFor(p);
+        if (choosing != c.wasChoosing)
+        {
+            c.wasChoosing = choosing;
+            if (choosing) c.row = c.col = 0;
+        }
+
+        BuildRows(c, player);
+        if (c.rows.Count == 0) { HideCursor(c); return; }
+        c.row = Mathf.Clamp(c.row, 0, c.rows.Count - 1);
+        c.col = Mathf.Clamp(c.col, 0, c.rows[c.row].count - 1);
+
+        int dev = ui.DeviceOf(p);
+        if (mouseUsed && (dev == PlayerInputs.KeyboardMouse || (dev == PlayerInputs.None && p == 0)))
+            c.navActive = false;
+
+        if (!c.navActive)
+        {
+            if (!NavPressed(p)) { HideCursor(c); return; }
+            c.navActive = true;
+            // Seta/confirmar so mostram o foco onde ele esta (sem mover nem confirmar algo invisivel).
+            // Cancelar age direto, para desfazer uma selecao feita com o mouse.
+            if (!Pressed(p, PlayerInputs.Cancel)) { Place(c, player); return; }
+        }
+
+        if (ReadInput(c, player)) return;
+        Place(c, player);
+    }
+
+    bool NavPressed(int p) =>
+        Pressed(p, PlayerInputs.Up) || Pressed(p, PlayerInputs.Down) || Pressed(p, PlayerInputs.Left) ||
+        Pressed(p, PlayerInputs.Right) || Pressed(p, PlayerInputs.Submit) || Pressed(p, PlayerInputs.Cancel);
+
     bool MouseUsed()
     {
-        int dev = ui.CurrentDevice;
-        if (dev != PlayerInputs.None && dev != PlayerInputs.KeyboardMouse) return false;
-
         var mouse = Mouse.current;
         if (mouse == null) return false;
         return mouse.delta.ReadValue().sqrMagnitude > 4f
@@ -149,9 +195,15 @@ public class BattleFocus : MonoBehaviour
 
     void HideAll()
     {
-        Hide();
-        SetHandFocus(null, -1);
-        SetEnemyFocus(-1);
+        for (int i = 0; i < cursors.Length; i++) HideCursor(cursors[i]);
+    }
+
+    void HideCursor(PlayerCursor c)
+    {
+        if (c == null) return;
+        if (c.rect != null && c.rect.gameObject.activeSelf) c.rect.gameObject.SetActive(false);
+        SetHandFocus(c, null, -1);
+        SetEnemyFocus(c.index, -1);
     }
 
     // Paineis de pausa/derrota: liga a navegacao do EventSystem so enquanto estao abertos.
@@ -189,152 +241,155 @@ public class BattleFocus : MonoBehaviour
         highlighted = null;
     }
 
-    void BuildRows(PlayerState current)
+    void BuildRows(PlayerCursor c, PlayerState player)
     {
-        rows.Clear();
+        c.rows.Clear();
 
         // Escolhendo o alvo de uma carta de Espadas: so os inimigos vivos ficam navegaveis.
-        if (ui.IsChoosingTarget)
+        if (ui.IsChoosingTargetFor(c.index))
         {
-            aliveEnemies.Clear();
+            c.aliveEnemies.Clear();
             for (int i = 0; i < gm.Enemies.Count; i++)
-                if (gm.Enemies[i].IsAlive && ui.EnemyTargetRect(i) != null) aliveEnemies.Add(i);
-            if (aliveEnemies.Count > 0)
+                if (gm.Enemies[i].IsAlive && ui.EnemyTargetRect(i) != null) c.aliveEnemies.Add(i);
+            if (c.aliveEnemies.Count > 0)
             {
-                rows.Add(new Row { kind = Kind.Enemies, player = -1, count = aliveEnemies.Count });
+                c.rows.Add(new Row { kind = Kind.Enemies, player = -1, count = c.aliveEnemies.Count });
                 return;
             }
         }
 
-        if (current.hand.Cards.Count > 0)
-            rows.Add(new Row { kind = Kind.Hand, player = -1, count = current.hand.Cards.Count });
+        if (player.hand.Cards.Count > 0)
+            c.rows.Add(new Row { kind = Kind.Hand, player = -1, count = player.hand.Cards.Count });
 
         for (int p = 0; p < gm.Players.Count; p++)
         {
             if (!gm.Players[p].IsAlive) continue;
-            rows.Add(new Row { kind = Kind.Slots, player = p, count = gm.Players[p].slots.Length });
+            c.rows.Add(new Row { kind = Kind.Slots, player = p, count = gm.Players[p].slots.Length });
         }
 
-        rows.Add(new Row { kind = Kind.EndTurn, player = -1, count = 1 });
+        c.rows.Add(new Row { kind = Kind.EndTurn, player = -1, count = 1 });
     }
 
     // true quando uma acao foi executada (a tela sera reconstruida).
-    bool ReadInput(PlayerState current)
+    bool ReadInput(PlayerCursor c, PlayerState player)
     {
-        int n = rows.Count;
-        if (Pressed(PlayerInputs.Up)) { row = (row - 1 + n) % n; col = Mathf.Clamp(col, 0, rows[row].count - 1); }
-        if (Pressed(PlayerInputs.Down)) { row = (row + 1) % n; col = Mathf.Clamp(col, 0, rows[row].count - 1); }
-        if (Pressed(PlayerInputs.Left)) col = (col - 1 + rows[row].count) % rows[row].count;
-        if (Pressed(PlayerInputs.Right)) col = (col + 1) % rows[row].count;
+        int p = c.index;
+        int n = c.rows.Count;
+        if (Pressed(p, PlayerInputs.Up)) { c.row = (c.row - 1 + n) % n; c.col = Mathf.Clamp(c.col, 0, c.rows[c.row].count - 1); }
+        if (Pressed(p, PlayerInputs.Down)) { c.row = (c.row + 1) % n; c.col = Mathf.Clamp(c.col, 0, c.rows[c.row].count - 1); }
+        if (Pressed(p, PlayerInputs.Left)) c.col = (c.col - 1 + c.rows[c.row].count) % c.rows[c.row].count;
+        if (Pressed(p, PlayerInputs.Right)) c.col = (c.col + 1) % c.rows[c.row].count;
 
-        if (Pressed(PlayerInputs.Cancel) && ui.IsChoosingTarget)
+        if (Pressed(p, PlayerInputs.Cancel) && ui.IsChoosingTargetFor(p))
         {
-            ui.CancelTarget();
-            wasChoosing = false;
-            BuildRows(current);
-            FocusOwnSlots(current);
+            ui.CancelTarget(p);
+            c.wasChoosing = false;
+            BuildRows(c, player);
+            FocusOwnSlots(c, player);
             return true;
         }
 
-        if (Pressed(PlayerInputs.Cancel) && ui.Selected != null)
+        if (Pressed(p, PlayerInputs.Cancel) && ui.SelectedFor(p) != null)
         {
-            ui.ClearSelection();
-            row = 0;
+            ui.ClearSelection(p);
+            c.row = 0;
             return true;
         }
 
-        if (!Pressed(PlayerInputs.Submit)) return false;
+        if (!Pressed(p, PlayerInputs.Submit)) return false;
 
-        var r = rows[row];
+        var r = c.rows[c.row];
         switch (r.kind)
         {
             case Kind.Hand:
-                ui.ActivateHandCard(current.hand.Cards[col]);
-                if (ui.Selected != null) FocusOwnSlots(current);
+                ui.ActivateHandCard(p, player.hand.Cards[c.col]);
+                if (ui.SelectedFor(p) != null) FocusOwnSlots(c, player);
                 break;
             case Kind.Slots:
-                ui.ActivateSlot(r.player, col);
-                if (ui.Selected == null) row = 0;
+                ui.ActivateSlot(p, r.player, c.col);
+                if (ui.SelectedFor(p) == null) c.row = 0;
                 break;
             case Kind.EndTurn:
-                if (ui.EndTurnButton.interactable) ui.EndTurnPressed();
+                ui.ToggleReadyPressed(p);
                 break;
             case Kind.Enemies:
-                ui.ActivateEnemy(aliveEnemies[col]);
-                row = 0;
+                ui.ActivateEnemy(p, c.aliveEnemies[c.col]);
+                c.row = 0;
                 break;
         }
         return true;
     }
 
-    void SetEnemyFocus(int index)
+    void SetEnemyFocus(int playerIndex, int enemyIndex)
     {
-        if (ui.FocusedEnemy == index) return;
-        ui.FocusedEnemy = index;
+        if (ui.FocusedEnemyFor(playerIndex) == enemyIndex) return;
+        ui.SetFocusedEnemyFor(playerIndex, enemyIndex);
         ui.RefreshEnemyFocus();
     }
 
-    void FocusOwnSlots(PlayerState current)
+    void FocusOwnSlots(PlayerCursor c, PlayerState player)
     {
-        for (int i = 0; i < rows.Count; i++)
+        for (int i = 0; i < c.rows.Count; i++)
         {
-            if (rows[i].kind != Kind.Slots || gm.Players[rows[i].player] != current) continue;
-            row = i;
-            col = Mathf.Max(0, current.FreeSlotIndex());
+            if (c.rows[i].kind != Kind.Slots || gm.Players[c.rows[i].player] != player) continue;
+            c.row = i;
+            c.col = Mathf.Max(0, player.FreeSlotIndex());
             return;
         }
     }
 
-    void Place(PlayerState current)
+    void Place(PlayerCursor c, PlayerState player)
     {
         RectTransform target = null;
-        var r = rows[row];
-        SetEnemyFocus(r.kind == Kind.Enemies ? aliveEnemies[col] : -1);
+        var r = c.rows[c.row];
+        SetEnemyFocus(c.index, r.kind == Kind.Enemies ? c.aliveEnemies[c.col] : -1);
         switch (r.kind)
         {
             case Kind.Enemies:
-                target = ui.EnemyTargetRect(aliveEnemies[col]);
+                target = ui.EnemyTargetRect(c.aliveEnemies[c.col]);
                 break;
             case Kind.Hand:
                 // Carta em foco fica maior (sem highlight), como no hover do mouse.
-                SetHandFocus(ui.GetPanel(current), col);
-                Hide();
+                SetHandFocus(c, ui.GetPanel(player), c.col);
+                if (c.rect != null && c.rect.gameObject.activeSelf) c.rect.gameObject.SetActive(false);
                 return;
             case Kind.Slots:
                 var owner = ui.GetPanel(gm.Players[r.player]);
-                if (owner != null) target = owner.GetSlotRect(col);
+                if (owner != null) target = owner.GetSlotRect(c.col);
                 break;
             case Kind.EndTurn:
-                target = (RectTransform)ui.EndTurnButton.transform;
+                var panel = ui.GetPanel(player);
+                target = ui.actionFilter == null && panel != null && panel.ReadyRect != null && panel.ReadyRect.gameObject.activeInHierarchy
+                    ? panel.ReadyRect
+                    : (RectTransform)ui.EndTurnButton?.transform;
                 break;
         }
 
-        if (target == null) { Hide(); return; }
+        if (target == null)
+        {
+            if (c.rect != null && c.rect.gameObject.activeSelf) c.rect.gameObject.SetActive(false);
+            return;
+        }
 
-        SetHandFocus(null, -1);
+        SetHandFocus(c, null, -1);
         target.GetWorldCorners(corners);
-        var scale = cursor.parent.lossyScale;
-        cursor.gameObject.SetActive(true);
-        cursor.SetAsLastSibling();
-        cursor.position = (corners[0] + corners[2]) * 0.5f;
-        cursor.sizeDelta = new Vector2(
+        var scale = c.rect.parent.lossyScale;
+        c.rect.gameObject.SetActive(true);
+        c.rect.SetAsLastSibling();
+        c.rect.position = (corners[0] + corners[2]) * 0.5f;
+        c.rect.sizeDelta = new Vector2(
             (corners[2].x - corners[0].x) / scale.x,
             (corners[2].y - corners[0].y) / scale.y);
     }
 
-    void SetHandFocus(PlayerPanelView panel, int index)
+    void SetHandFocus(PlayerCursor c, PlayerPanelView panel, int index)
     {
-        if (handPanel != null && handPanel != panel)
-            foreach (var v in handPanel.HandViews) if (v != null) v.SetFocused(false);
+        if (c.handPanel != null && c.handPanel != panel)
+            foreach (var v in c.handPanel.HandViews) if (v != null) v.SetFocused(false);
 
-        handPanel = panel;
+        c.handPanel = panel;
         if (panel == null) return;
         for (int i = 0; i < panel.HandViews.Count; i++)
             if (panel.HandViews[i] != null) panel.HandViews[i].SetFocused(i == index);
-    }
-
-    void Hide()
-    {
-        if (cursor != null && cursor.gameObject.activeSelf) cursor.gameObject.SetActive(false);
     }
 }
