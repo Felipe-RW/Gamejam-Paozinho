@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   displayName: Escudeiro de Copas
   sprite: {fileID: 1735802508270244415, guid: 8259561431cf5cd4685a1339d32626cf, type: 3}
-  healthByPlayerCount: 12000000180000002000000028000000i
+  healthByPlayerCount: 01000000010000000100000001000000i
   startingArmor: 1
   attacks:
   - attackName: Escudada

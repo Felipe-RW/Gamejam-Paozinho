@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   displayName: Mercador de Ouros
   sprite: {fileID: -2113957965901467558, guid: b66b800b769271f4e8e0c5ed418666be, type: 3}
-  healthByPlayerCount: 0e00000010000000160000001c000000i
+  healthByPlayerCount: 01000000010000000100000001000000i
   startingArmor: 0
   attacks:
   - attackName: Moedada

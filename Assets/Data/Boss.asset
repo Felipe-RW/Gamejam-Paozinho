@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   displayName: Valete de Paus
   sprite: {fileID: 3595712252220336186, guid: 1839460d5d3cbcd41a33c26c248172c0, type: 3}
-  healthByPlayerCount: 3c0000005000000078000000a0000000i
+  healthByPlayerCount: 01000000010000000100000001000000i
   startingArmor: 4
   attacks:
   - attackName: Ataque Forte

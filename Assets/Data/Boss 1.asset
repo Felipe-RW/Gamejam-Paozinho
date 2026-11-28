@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   displayName: "Drag\xE3o"
   sprite: {fileID: 3428391033546482049, guid: 4024714c142976545af0117d07ce17f8, type: 3}
-  healthByPlayerCount: 50000000640000008c000000b4000000i
+  healthByPlayerCount: 01000000010000000100000001000000i
   startingArmor: 0
   attacks:
   - attackName: Cuspir Fogo
