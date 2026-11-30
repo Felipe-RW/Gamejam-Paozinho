@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SoldadoDeEspadas
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   displayName: Soldado de Espadas
-  sprite: {fileID: 429170941656600042, guid: e2b2d3188b9fa2b428ee7d862f8a0355, type: 3}
+  sprite: {fileID: -626386177923077263, guid: 0ffbda02aaa625446a9f1d955afca8e5, type: 3}
   healthByPlayerCount: 01000000010000000100000001000000i
   startingArmor: 0
   attacks:

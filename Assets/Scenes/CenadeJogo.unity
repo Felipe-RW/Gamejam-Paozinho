@@ -152,7 +152,7 @@ RectTransform:
   m_Father: {fileID: 1752092596}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -513,9 +513,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 332910903}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -55}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &39571729
@@ -1766,6 +1766,7 @@ MonoBehaviour:
   enemySpacing: 24
   waveText: {fileID: 0}
   endTurnButton: {fileID: 1931507260}
+  turnTimerText: {fileID: 0}
   backgroundImage: {fileID: 0}
   startOnPlay: 1
   seatClasses:
@@ -1978,9 +1979,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1889667828}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 220, y: -55}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &174621350
@@ -2128,9 +2129,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 924007301}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -55}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &181114378
@@ -3469,6 +3470,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!1 &311644745
 GameObject:
@@ -5691,9 +5694,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 924007301}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -185}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &503546861
@@ -5954,6 +5957,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &533442544
 RectTransform:
@@ -6184,7 +6189,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &555352766
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6343,9 +6348,15 @@ MonoBehaviour:
     name: Boss02
   reviveHealthFraction: 1
   reviveSeconds: 0.8
+  endAfterLastBoss: 1
+  studioLogo: {fileID: -2060797809418757828, guid: db226bfa01d38bc48be417f344551e87, type: 3}
+  endTitle: Obrigado por jogar!
+  endSubtitle: Em breve na Steam.
+  endAutoReturnSeconds: 12
   menuPanel: {fileID: 2060124578}
   defeatPanel: {fileID: 601324478}
   menuScene: Menu
+  turnTimerSeconds: 30
   suitBonus: 2
   slotsPerPlayer: 3
   resolveOrder: 00000000010000000200000003000000i
@@ -6391,6 +6402,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d7a0c32f1f519e34297e575ace3bab82, type: 2}
   - {fileID: 11400000, guid: 3c58a915604d16f429dd42b528aa69d7, type: 2}
   - {fileID: 11400000, guid: ad4ab7c3fc9fccd438ff4fcc3b4874cc, type: 2}
+  allRelics: []
+  commonRelicWeight: 50
+  intermediateRelicWeight: 35
+  runicRelicWeight: 15
+  skipRelicReward: 0
+  pauseTurnTimer: 0
 --- !u!4 &560971237
 Transform:
   m_ObjectHideFlags: 0
@@ -6423,7 +6440,7 @@ MonoBehaviour:
   - {fileID: 721305441}
   - {fileID: 760188911}
   - {fileID: 1179332883}
-  testPlayerCount: 4
+  testPlayerCount: 1
 --- !u!82 &560971239
 AudioSource:
   m_ObjectHideFlags: 0
@@ -7520,8 +7537,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 236, y: -210}
-  m_SizeDelta: {x: 260, y: 336}
+  m_AnchoredPosition: {x: 229, y: -295}
+  m_SizeDelta: {x: 160, y: 160}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &647387188
 CanvasRenderer:
@@ -8180,9 +8197,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1889667828}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 40, y: -55}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &717293546
@@ -8533,7 +8550,7 @@ RectTransform:
   m_Father: {fileID: 1907973562}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -8683,9 +8700,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 332910903}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -315}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &738512026
@@ -8796,9 +8813,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1619209579}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 50, y: -315}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &760188911
@@ -9375,6 +9392,7 @@ MonoBehaviour:
   enemySpacing: 24
   waveText: {fileID: 0}
   endTurnButton: {fileID: 1465176055}
+  turnTimerText: {fileID: 0}
   backgroundImage: {fileID: 0}
   startOnPlay: 1
   seatClasses:
@@ -10241,6 +10259,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &879858578
 RectTransform:
@@ -10387,7 +10407,7 @@ RectTransform:
   m_Father: {fileID: 1852673602}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -10461,9 +10481,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 332910903}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -185}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &911824979
@@ -10852,9 +10872,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 924007301}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -315}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &933178783
@@ -10987,7 +11007,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &949689286
 RectTransform:
   m_ObjectHideFlags: 0
@@ -11361,6 +11381,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &977961300
 RectTransform:
@@ -11447,6 +11469,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!1 &991613435
 GameObject:
@@ -13059,6 +13083,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &1130465090
 RectTransform:
@@ -13190,7 +13216,7 @@ RectTransform:
   m_Father: {fileID: 784061152}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -13339,9 +13365,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1889667828}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 130, y: -55}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1157441394
@@ -13415,7 +13441,7 @@ RectTransform:
   m_Father: {fileID: 589960800}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -13687,7 +13713,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1179332884
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15161,9 +15187,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1328718195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -185}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1285578616
@@ -15236,9 +15262,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1619209579}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 50, y: -185}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1302587602
@@ -15687,7 +15713,7 @@ RectTransform:
   m_Father: {fileID: 1072824572}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -15770,6 +15796,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &1343326082
 RectTransform:
@@ -15834,6 +15862,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &1343778526
 RectTransform:
@@ -16472,6 +16502,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &1377911252
 RectTransform:
@@ -16630,6 +16662,7 @@ MonoBehaviour:
   enemySpacing: 24
   waveText: {fileID: 0}
   endTurnButton: {fileID: 1246271206}
+  turnTimerText: {fileID: 0}
   backgroundImage: {fileID: 0}
   startOnPlay: 1
   seatClasses:
@@ -17036,6 +17069,7 @@ MonoBehaviour:
   enemySpacing: 24
   waveText: {fileID: 0}
   endTurnButton: {fileID: 1940613686}
+  turnTimerText: {fileID: 0}
   backgroundImage: {fileID: 0}
   startOnPlay: 1
   seatClasses:
@@ -17854,7 +17888,7 @@ RectTransform:
   m_Father: {fileID: 1519845297}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -17959,6 +17993,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!1 &1482041222
 GameObject:
@@ -18023,6 +18059,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!1 &1488368044
 GameObject:
@@ -18343,9 +18381,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1619209579}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 50, y: -55}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1499496096
@@ -18784,7 +18822,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 116, y: -456}
+  m_AnchoredPosition: {x: 698, y: -483}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1531724492
@@ -19549,6 +19587,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!1 &1568735086
 GameObject:
@@ -20142,6 +20182,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!1 &1619209578
 GameObject:
@@ -20179,7 +20221,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 490, y: -535}
+  m_AnchoredPosition: {x: 148, y: -955}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1619209580
@@ -20191,16 +20233,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 1619209578}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
   m_Padding:
     m_Left: 0
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 1
-  m_Spacing: 20
+  m_ChildAlignment: 0
+  m_Spacing: 10
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 1
   m_ChildControlWidth: 0
@@ -20541,9 +20583,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1328718195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -55}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1656853119
@@ -20989,6 +21031,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &1693558425
 RectTransform:
@@ -21226,6 +21270,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!224 &1726343406
 RectTransform:
@@ -22668,16 +22714,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 1889667827}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
   m_Padding:
     m_Left: 0
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 1
-  m_Spacing: 20
+  m_ChildAlignment: 0
+  m_Spacing: 10
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 1
   m_ChildControlWidth: 0
@@ -23626,7 +23672,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1940613686
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24328,6 +24374,8 @@ MonoBehaviour:
   extraObjects: []
   cardPrefab: {fileID: 6315835635617279120, guid: 3873b3921908fbe488c6a1d27012e5b7, type: 3}
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
+  readyButton: {fileID: 0}
+  readyText: {fileID: 0}
   effectArea: {fileID: 0}
 --- !u!1 &1988584772
 GameObject:
@@ -24548,8 +24596,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 156, y: -473}
-  m_SizeDelta: {x: 260, y: 20}
+  m_AnchoredPosition: {x: 201.0871, y: -905}
+  m_SizeDelta: {x: 157.6869, y: 20}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &2006285605
 MonoBehaviour:
@@ -24769,7 +24817,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &2034286664
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24921,9 +24969,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1328718195}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 50, y: -315}
   m_SizeDelta: {x: 80, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2037878039
