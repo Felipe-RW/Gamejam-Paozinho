@@ -23,6 +23,12 @@ public class PlayerPanelView : MonoBehaviour
     public Button readyButton;
     public TMP_Text readyText;
 
+    [Header("Leque da Mao")]
+    public bool fanHand = true;
+    public float fanSpacing = 64f;
+    public float fanAngleStep = 5f;
+    public float fanArcHeight = 16f;
+
     public RectTransform effectArea;
     public RectTransform EffectAnchor => effectArea != null ? effectArea : portrait != null ? portrait.rectTransform : (RectTransform)transform;
     public RectTransform ReadyRect => readyButton != null ? (RectTransform)readyButton.transform : null;
@@ -257,6 +263,32 @@ public class PlayerPanelView : MonoBehaviour
                 view.ShowBack(cardBack);
             }
             handViews.Add(view);
+        }
+
+        if (fanHand) ApplyHandFan();
+    }
+
+    void ApplyHandFan()
+    {
+        if (handRoot == null || handViews.Count == 0) return;
+
+        var hlg = handRoot.GetComponent<HorizontalLayoutGroup>();
+        if (hlg != null) hlg.enabled = false;
+
+        bool isTop = transform is RectTransform panelRt && panelRt.anchorMin.y > 0.5f;
+        int n = handViews.Count;
+        float half = (n - 1) * 0.5f;
+
+        for (int i = 0; i < n; i++)
+        {
+            var rt = (RectTransform)handViews[i].transform;
+            float offset = i - half;
+            float norm = half > 0f ? offset / half : 0f;
+            float arc = (1f - norm * norm) * fanArcHeight;
+
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(offset * fanSpacing, isTop ? -arc : arc);
+            rt.localRotation = Quaternion.Euler(0f, 0f, (isTop ? 1f : -1f) * offset * fanAngleStep);
         }
     }
 }
