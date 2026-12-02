@@ -13,7 +13,11 @@ MonoBehaviour:
   m_Name: Boss
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   displayName: Valete de Paus
+<<<<<<< HEAD
   sprite: {fileID: 3595712252220336186, guid: 1839460d5d3cbcd41a33c26c248172c0, type: 3}
+=======
+  sprite: {fileID: -1561314798596654798, guid: 5b793585404f73a469e71c9338c9e65b, type: 3}
+>>>>>>> 31f278313a2870d7179f888e350fbb565b841be5
   healthByPlayerCount: 01000000010000000100000001000000i
   startingArmor: 4
   attacks:

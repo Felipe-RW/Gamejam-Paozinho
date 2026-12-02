@@ -16,5 +16,5 @@ MonoBehaviour:
   displayName: Curandeiro
   suit: 2
   maxHealth: 30
-  portrait: {fileID: 4363466762096504838, guid: 87c60e09362cdf74d8d3e6e496992fde, type: 3}
+  portrait: {fileID: 4931044780524943028, guid: 6f68bc54caaa63c47bc886269b6fc3a8, type: 3}
   suitSprite: {fileID: 3435528371625913387, guid: 06b5d7c29ed9a8447aab9a311a6a4542, type: 3}

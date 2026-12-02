@@ -13,7 +13,11 @@ MonoBehaviour:
   m_Name: EscudeiroDeCopas
   m_EditorClassIdentifier: Assembly-CSharp::BossData
   displayName: Escudeiro de Copas
+<<<<<<< HEAD
   sprite: {fileID: 1735802508270244415, guid: 8259561431cf5cd4685a1339d32626cf, type: 3}
+=======
+  sprite: {fileID: 2567046489638412683, guid: e49546b0a06f31e4db21fc1fe50e9ebf, type: 3}
+>>>>>>> 31f278313a2870d7179f888e350fbb565b841be5
   healthByPlayerCount: 01000000010000000100000001000000i
   startingArmor: 1
   attacks:
