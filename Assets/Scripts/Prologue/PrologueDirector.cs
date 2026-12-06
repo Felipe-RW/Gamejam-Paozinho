@@ -96,6 +96,8 @@ public class PrologueDirector : MonoBehaviour
     bool leaving;
     bool stageCleared;
     bool hasSelection;
+    bool attract;
+    float attractStart;
 
     // Camada de apresentacao.
     RectTransform overlay;
@@ -135,6 +137,14 @@ public class PrologueDirector : MonoBehaviour
         StopSceneMusic();
         PlayMusic();
 
+        attract = IdleAttract.Active;
+        attractStart = Time.unscaledTime;
+        if (attract)
+        {
+            StartCoroutine(RunAttract());
+            return;
+        }
+
         ui.actionFilter = Filter;
         gm.OnStageCleared += () =>
         {
@@ -143,6 +153,38 @@ public class PrologueDirector : MonoBehaviour
         };
 
         StartCoroutine(Run());
+    }
+
+    // Modo vitrine (5 min parado): so o video, sem tutorial, em loop ate o jogador mexer.
+    IEnumerator RunAttract()
+    {
+        SetAlpha(blackout, 1f);
+        yield return null;
+        while (true)
+        {
+            yield return Legend();
+            yield return Heroes();
+            yield return Threats();
+            yield return Line(farewell, Gold, 64);
+            yield return Wait(1.5f);
+        }
+    }
+
+    // Qualquer toque no controle, teclado ou mouse encerra a vitrine.
+    bool AnyInput()
+    {
+        if (Time.unscaledTime - attractStart < 0.7f) return false; // ignora o que ja estava em curso
+        var kb = Keyboard.current;
+        if (kb != null && kb.anyKey.wasPressedThisFrame) return true;
+        var mouse = Mouse.current;
+        if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame
+            || mouse.delta.ReadValue().sqrMagnitude > 4f)) return true;
+        foreach (var pad in Gamepad.all)
+            if (pad.wasUpdatedThisFrame && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame
+                || pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame
+                || pad.startButton.wasPressedThisFrame || pad.dpad.ReadValue().sqrMagnitude > 0f
+                || pad.leftStick.ReadValue().magnitude > 0.5f)) return true;
+        return false;
     }
 
     void ConfigureGame()
@@ -354,7 +396,7 @@ public class PrologueDirector : MonoBehaviour
         if (overlay == null) return;
         UpdateHighlight();
         UpdateSkipLabel();
-        if (!leaving && SkipPressed()) LoadGame();
+        if (!leaving && (attract ? AnyInput() : SkipPressed())) LoadGame();
     }
 
     // Com o icone do controle, so "Pular"; sem ele, o texto com as teclas.
@@ -362,7 +404,7 @@ public class PrologueDirector : MonoBehaviour
     {
         bool pad = skipGlyph.enabled;
         skipGlyphLayout.ignoreLayout = !pad;
-        string text = pad ? "Segure para pular" : "Pular (Esc)";
+        string text = attract ? "Qualquer tecla para sair" : pad ? "Segure para pular" : "Pular (Esc)";
         if (skipLabel.text != text) skipLabel.text = text;
     }
 
@@ -546,6 +588,11 @@ public class PrologueDirector : MonoBehaviour
         StopAllCoroutines();
         ui.actionFilter = null;
         Time.timeScale = 1f;
+        if (attract)
+        {
+            StartCoroutine(LeaveRoutine());
+            return;
+        }
         if (!hasSelection)
         {
             // Aberto direto no editor: leva as classes de teste para a batalha.
@@ -563,7 +610,8 @@ public class PrologueDirector : MonoBehaviour
         HideCaption();
         StartCoroutine(FadeMusic(0.6f));
         yield return Fade(blackout, blackout.color.a, 1f, 0.6f);
-        SceneManager.LoadScene(gameScene);
+        if (attract) IdleAttract.Leave();
+        else SceneManager.LoadScene(gameScene);
     }
 
     // ---------- Esperas ----------
