@@ -40,6 +40,8 @@ public class IdleAttract : MonoBehaviour
     {
         // Durante o video quem trata a entrada e o PrologueDirector.
         if (Active) { Touch(); return; }
+        // Numa sala online, esperar os outros nao e abandono.
+        if (Photon.Pun.PhotonNetwork.InRoom) { Touch(); return; }
 
         var mouse = Mouse.current;
         if (mouse != null && (mouse.delta.ReadValue().sqrMagnitude > 0f || mouse.scroll.ReadValue().sqrMagnitude > 0f)) Touch();

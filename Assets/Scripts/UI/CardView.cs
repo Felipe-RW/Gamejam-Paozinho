@@ -13,14 +13,19 @@ public class CardView : MonoBehaviour, IPointerClickHandler
     Vector3 baseScale;
     bool selected, focused;
 
-    void Awake()
+    void Awake() => Init();
+
+    // Numa mao escondida (aliado online) a Unity adia o Awake, mas a carta ja e desenhada: inicia aqui.
+    void Init()
     {
+        if (image != null) return;
         image = GetComponent<Image>();
         baseScale = transform.localScale;
     }
 
     public void ShowFront(CardData card, bool interactable)
     {
+        Init();
         Data = card;
         image.sprite = card.sprite;
         image.raycastTarget = interactable;
@@ -28,6 +33,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler
 
     public void ShowBack(Sprite back)
     {
+        Init();
         Data = null;
         image.sprite = back;
         image.raycastTarget = false;
@@ -35,6 +41,7 @@ public class CardView : MonoBehaviour, IPointerClickHandler
 
     public void SetSelected(bool value)
     {
+        Init(); // sem isso a escala base seria zero e a carta sumiria
         selected = value;
         ApplyScale();
     }

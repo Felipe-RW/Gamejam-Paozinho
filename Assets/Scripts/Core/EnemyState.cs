@@ -26,7 +26,7 @@ public class EnemyState
         block = this.armor;
     }
 
-    public BossAttack PickAttack()
+    public BossAttack PickAttack(System.Random rng)
     {
         var list = data.attacks;
         if (list == null || list.Count == 0) return currentAttack = null;
@@ -38,7 +38,7 @@ public class EnemyState
         }
         else
         {
-            do next = UnityEngine.Random.Range(0, list.Count);
+            do next = rng.Next(list.Count);
             while (list.Count > 1 && next == lastAttack);
         }
         lastAttack = next;

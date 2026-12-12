@@ -6,6 +6,7 @@ public static class PlayerInputs
 {
     public const int None = int.MinValue;
     public const int KeyboardMouse = -1;
+    public const int Remote = int.MinValue + 1; // jogador em outro computador: nada daqui controla
 
     public static IEnumerable<int> Devices()
     {
@@ -40,6 +41,9 @@ public static class PlayerInputs
     public static bool Start(int id) => id != KeyboardMouse && Pad(id, p => p.startButton.wasPressedThisFrame);
 
     public static bool Select(int id) => id != KeyboardMouse && Pad(id, p => p.selectButton.wasPressedThisFrame);
+
+    // LT ou RB/R1 segurado: espiar a mao dos aliados.
+    public static bool PeekHeld(int id) => id != KeyboardMouse && Pad(id, p => p.leftTrigger.isPressed || p.rightShoulder.isPressed);
 
     static bool Key2(Key a, Key b)
     {

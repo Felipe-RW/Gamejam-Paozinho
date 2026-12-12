@@ -119,6 +119,15 @@ public class GameManager : MonoBehaviour
     [HideInInspector] public bool skipRelicReward;
 
     public GamePhase Phase { get; private set; } = GamePhase.Setup;
+
+    // Sorteios das regras (os efeitos visuais usam UnityEngine.Random e nao podem interferir).
+    // No online todos usam a mesma semente, por isso todos veem as mesmas cartas.
+    public System.Random Rng { get; set; } = new();
+    public NetBattle Net { get; set; } // nulo = partida local
+    // Muda a cada turno e a cada escolha de reliquia; identifica a que momento uma jogada pertence.
+    public int InputEpoch { get; private set; }
+    bool relicClosed;
+    bool MustSend => Net != null && !Net.Applying;
     public int BossIndex { get; private set; }
     public int Lap { get; private set; }
     // 0..waveSizes.Count-1 = ondas; waveSizes.Count = chefe.
@@ -233,7 +242,7 @@ public class GameManager : MonoBehaviour
         int handLimit = HandLimitFor(chosenClasses.Count);
         foreach (var c in chosenClasses)
         {
-            players.Add(new PlayerState(c, slotsPerPlayer, handLimit, new Deck(allCards)));
+            players.Add(new PlayerState(c, slotsPerPlayer, handLimit, new Deck(allCards, Rng)));
             playerReady.Add(false);
         }
 
@@ -252,7 +261,7 @@ public class GameManager : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape)) ToggleMenu();
 
-        bool paused = menuPanel != null && menuPanel.activeSelf;
+        bool paused = Net == null && menuPanel != null && menuPanel.activeSelf;
         if (Phase == GamePhase.PlayerTurn && HasTurnTimer && !paused)
         {
             TurnTimeRemaining = Mathf.Max(0f, TurnTimeRemaining - Time.deltaTime);
@@ -311,7 +320,7 @@ public class GameManager : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             var data = randomWaveEnemies
-                ? enemyTypes[UnityEngine.Random.Range(0, enemyTypes.Count)]
+                ? enemyTypes[Rng.Next(enemyTypes.Count)]
                 : enemyTypes[i % enemyTypes.Count];
             enemies.Add(new EnemyState(data, false,
                 OverrideHealth(data, HealthFor(data) + Lap * enemyHealthPerLap),
@@ -390,6 +399,8 @@ public class GameManager : MonoBehaviour
         var loaded = Resources.LoadAll<RelicData>("Relics");
         if (loaded != null && loaded.Length > 0)
         {
+            // Mesma ordem em todos os computadores (LoadAll nao garante), senao o sorteio diverge.
+            Array.Sort(loaded, (a, b) => string.CompareOrdinal(a.name, b.name));
             allRelics.AddRange(loaded);
             return;
         }
@@ -435,9 +446,9 @@ public class GameManager : MonoBehaviour
                 totalWeight += WeightFor(rarity);
 
         if (totalWeight <= 0f)
-            return pool[UnityEngine.Random.Range(0, pool.Count)];
+            return pool[Rng.Next(pool.Count)];
 
-        float roll = UnityEngine.Random.Range(0f, totalWeight);
+        float roll = (float)Rng.NextDouble() * totalWeight;
         float acc = 0f;
         RelicRarity pickedRarity = pool[0].rarity;
         foreach (RelicRarity rarity in Enum.GetValues(typeof(RelicRarity)))
@@ -448,7 +459,7 @@ public class GameManager : MonoBehaviour
         }
 
         var bucket = pool.FindAll(r => r.rarity == pickedRarity);
-        return bucket[UnityEngine.Random.Range(0, bucket.Count)];
+        return bucket[Rng.Next(bucket.Count)];
     }
 
     IEnumerator RelicRewardRoutine()
@@ -461,6 +472,8 @@ public class GameManager : MonoBehaviour
         selectedRelics.Clear();
         for (int i = 0; i < players.Count; i++) selectedRelics.Add(null);
 
+        relicClosed = false;
+        InputEpoch++;
         SetPhase(GamePhase.RelicReward);
         OnRelicRewardStarted?.Invoke(currentRelicChoices);
 
@@ -485,11 +498,14 @@ public class GameManager : MonoBehaviour
 
     public void SelectRelic(int playerIndex, RelicData relic)
     {
-        if (Phase != GamePhase.RelicReward) return;
+        if (Phase != GamePhase.RelicReward || relicClosed) return;
         if (playerIndex < 0 || playerIndex >= selectedRelics.Count) return;
         if (relic != null && !currentRelicChoices.Contains(relic)) return;
+        if (MustSend) { Net.Send(NetBattle.Kind.Relic, playerIndex, currentRelicChoices.IndexOf(relic)); return; }
 
         selectedRelics[playerIndex] = relic;
+        // Fecha na hora: um cancelamento atrasado nao pode reabrir so em alguns computadores.
+        relicClosed = AllPlayersSelectedRelic();
         OnRelicSelected?.Invoke(playerIndex, relic);
         OnStateChanged?.Invoke();
     }
@@ -535,7 +551,7 @@ public class GameManager : MonoBehaviour
             if (gold == null)
             {
                 var options = allCards.FindAll(c => c.suit == Suit.Diamonds && c.value > 4);
-                if (options.Count > 0) gold = options[UnityEngine.Random.Range(0, options.Count)];
+                if (options.Count > 0) gold = options[Rng.Next(options.Count)];
             }
             if (gold != null) yield return DealCard(p, gold);
 
@@ -604,7 +620,7 @@ public class GameManager : MonoBehaviour
             if (!e.IsAlive) continue;
             var forced = attackOverride?.Invoke(e);
             if (forced != null) e.currentAttack = forced;
-            else e.PickAttack();
+            else e.PickAttack(Rng);
             e.block = e.armor;
         }
         OnEnemyMovesChosen?.Invoke();
@@ -617,7 +633,29 @@ public class GameManager : MonoBehaviour
         CardsPlayedThisTurn = 0;
         for (int i = 0; i < playerReady.Count; i++) playerReady[i] = false;
         TurnTimeRemaining = Mathf.Max(0f, turnTimerSeconds);
+        InputEpoch++;
+        if (Net != null) Net.CheckState(StateHash());
         SetPhase(GamePhase.PlayerTurn);
+    }
+
+    // Resumo do estado para conferir se os computadores continuam iguais.
+    int StateHash()
+    {
+        unchecked
+        {
+            int h = 17;
+            void Add(int v) => h = h * 31 + v;
+            foreach (var p in players)
+            {
+                Add(p.health); Add(p.block); Add(p.deck.Count);
+                foreach (var c in p.hand.Cards) Add(allCards.IndexOf(c));
+            }
+            foreach (var e in enemies)
+            {
+                Add(e.health); Add(e.armor); Add(e.currentAttack != null ? e.data.attacks.IndexOf(e.currentAttack) : -1);
+            }
+            return h;
+        }
     }
 
     // Espadas sempre pedem um inimigo alvo, mesmo com um so (ou o chefe): o jogador escolhe quem atacar.
@@ -672,6 +710,12 @@ public class GameManager : MonoBehaviour
         if (slotIndex < 0) slotIndex = target.FreeSlotIndex();
         if (slotIndex < 0 || slotIndex >= target.slots.Length || target.slots[slotIndex] != null) return false;
 
+        if (MustSend)
+        {
+            Net.Send(NetBattle.Kind.Play, playerIndex, allCards.IndexOf(card), targetPlayerIndex, slotIndex, enemyTarget);
+            return true;
+        }
+
         actor.hand.Remove(card);
         target.slots[slotIndex] = card;
         target.slotPlayedBy[slotIndex] = playerIndex;
@@ -705,6 +749,7 @@ public class GameManager : MonoBehaviour
 
         var card = target.slots[slotIndex];
         if (card == null || target.slotPlayedBy[slotIndex] != playerIndex) return false;
+        if (MustSend) { Net.Send(NetBattle.Kind.Return, playerIndex, targetPlayerIndex, slotIndex); return true; }
 
         target.slots[slotIndex] = null;
         actor.hand.Add(card);
@@ -719,6 +764,7 @@ public class GameManager : MonoBehaviour
         if (playerIndex < 0 || playerIndex >= players.Count) return;
         if (!players[playerIndex].IsAlive) return;
         if (playerReady[playerIndex] == ready) return;
+        if (MustSend) { Net.Send(NetBattle.Kind.Ready, playerIndex, ready ? 1 : 0); return; }
 
         playerReady[playerIndex] = ready;
         if (AllAlivePlayersReady())
@@ -751,6 +797,7 @@ public class GameManager : MonoBehaviour
     public void ForceEndAllTurns()
     {
         if (Phase != GamePhase.PlayerTurn) return;
+        if (MustSend) { Net.SendForceEnd(); return; }
         for (int i = 0; i < players.Count; i++)
             if (players[i].IsAlive) playerReady[i] = true;
         OnStateChanged?.Invoke();
@@ -938,7 +985,7 @@ public class GameManager : MonoBehaviour
         if (lightning != null && enemy.IsAlive && !enemy.paralyzed)
         {
             float chance = lightning.procChance > 0f ? lightning.procChance : 0.25f;
-            if (UnityEngine.Random.value < chance)
+            if (Rng.NextDouble() < chance)
             {
                 enemy.paralyzed = true;
                 OnEnemyParalyzed?.Invoke(enemy);
@@ -997,7 +1044,7 @@ public class GameManager : MonoBehaviour
                     {
                         int hpLimit = lastChance.intValue > 0 ? lastChance.intValue : 5;
                         float chance = lastChance.procChance > 0f ? lastChance.procChance : 0.5f;
-                        if (p.health <= hpLimit && UnityEngine.Random.value < chance)
+                        if (p.health <= hpLimit && Rng.NextDouble() < chance)
                         {
                             p.health = p.classData.maxHealth;
                             OnRelicTriggered?.Invoke(p, lastChance);

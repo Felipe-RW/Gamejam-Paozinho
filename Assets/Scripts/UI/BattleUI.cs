@@ -130,11 +130,28 @@ public class BattleUI : MonoBehaviour
     // Dispositivo dono do jogador da vez (None = sem restricao, ex.: teste no editor).
     public int CurrentDevice => DeviceOf(CurrentPlayerIndex());
 
+    // O unico jogador deste computador (online ou sozinho), ou -1 quando ha varios na mesma mesa.
+    public int SoloPlayer
+    {
+        get
+        {
+            int solo = -1;
+            for (int i = 0; i < deviceOfPlayer.Count; i++)
+            {
+                if (deviceOfPlayer[i] == PlayerInputs.Remote) continue;
+                if (solo >= 0) return -1;
+                solo = i;
+            }
+            return solo;
+        }
+    }
+
+    // Sozinho no computador, o mouse vale mesmo que tenha entrado com controle.
     bool MouseAllowedFor(int playerIndex)
     {
         if (playerIndex < 0 || playerIndex >= deviceOfPlayer.Count) return false;
         int dev = deviceOfPlayer[playerIndex];
-        return dev == PlayerInputs.None || dev == PlayerInputs.KeyboardMouse;
+        return dev == PlayerInputs.None || dev == PlayerInputs.KeyboardMouse || playerIndex == SoloPlayer;
     }
 
     int KeyboardMousePlayerIndex()
@@ -236,7 +253,21 @@ public class BattleUI : MonoBehaviour
         bool fromMenu = GameSession.HasSelection;
         var source = fromMenu ? GameSession.SeatClasses : seatClasses;
         GameSession.HasSelection = false;
-        StartBattle(source, fromMenu);
+        bool online = fromMenu && GameSession.Online && Photon.Pun.PhotonNetwork.InRoom;
+        GameSession.Online = false;
+
+        if (!online)
+        {
+            // Saiu da sala durante o carregamento: a fila pausada precisa voltar a andar.
+            Photon.Pun.PhotonNetwork.IsMessageQueueRunning = true;
+            StartBattle(source, fromMenu);
+            return;
+        }
+
+        // Online: espera todos carregarem antes de comecar.
+        var seats = (ClassData[])source.Clone();
+        gameObject.AddComponent<NetBattle>()
+            .Init(gameManager, GameSession.SeatActors, GameSession.Seed, () => StartBattle(seats, true));
     }
 
     void Update() => UpdateTimerUI();
@@ -278,6 +309,7 @@ public class BattleUI : MonoBehaviour
         }
 
         int kbm = KeyboardMousePlayerIndex();
+        if (kbm < 0) kbm = SoloPlayer;
         if (kbm >= 0)
         {
             ToggleReadyPressed(kbm);
@@ -407,6 +439,18 @@ public class BattleUI : MonoBehaviour
             deviceOfPlayer.Add(fromMenu ? GameSession.SeatDevices[seat] : PlayerInputs.None);
         }
         if (layoutPresets != null) layoutPresets.Apply(chosen.Count);
+        if (gameManager.Net != null)
+        {
+            gameObject.AddComponent<OnlineBattleLayout>()
+                .Apply(this, panels, deviceOfPlayer, seatNames = gameManager.Net.SeatNames());
+            // O topo agora e dos aliados: o cronometro vai para a direita.
+            if (timerRoot != null)
+            {
+                var timer = (RectTransform)timerRoot.transform;
+                timer.anchorMin = timer.anchorMax = timer.pivot = new Vector2(0.5f, 0.5f);
+                timer.anchoredPosition = new Vector2(820f, 120f);
+            }
+        }
         gameManager.StartGame(chosen);
     }
 
@@ -920,6 +964,8 @@ public class BattleUI : MonoBehaviour
         return result;
     }
 
+    string[] seatNames; // so no online: nick de cada jogador, mostrado nas cartas dos slots
+
     void Refresh()
     {
         var players = gameManager.Players;
@@ -935,6 +981,8 @@ public class BattleUI : MonoBehaviour
                 bool ready = gameManager.IsPlayerReady(playerIndex);
                 if (ready && playerIndex < selections.Length) selections[playerIndex].ClearAll();
                 panels[seat].Refresh(players[playerIndex], isPlayerTurn, ready, SelectedFor(playerIndex));
+                if (seatNames != null)
+                    panels[seat].ShowSlotOwners(players[playerIndex], players, seatNames);
             }
         }
 

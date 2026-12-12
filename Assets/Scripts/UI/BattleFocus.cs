@@ -15,16 +15,18 @@ public class BattleFocus : MonoBehaviour
     struct Row
     {
         public Kind kind;
-        public int player;
         public int count;
+        public (int player, int slot)[] cells; // so nas fileiras de slots
     }
+
+    static readonly (int player, int slot) EndTurnCell = (-1, -1); // botao no fim da sua fileira (online)
 
     class PlayerCursor
     {
         public int index;
         public RectTransform rect;
         public PlayerPanelView handPanel;
-        public int row, col;
+        public int row = -1, col; // row -1 = volta para a mao
         public bool wasChoosing;
         public bool navActive;
         public readonly List<Row> rows = new();
@@ -159,7 +161,8 @@ public class BattleFocus : MonoBehaviour
 
         BuildRows(c, player);
         if (c.rows.Count == 0) { HideCursor(c); return; }
-        c.row = Mathf.Clamp(c.row, 0, c.rows.Count - 1);
+        if (c.row < 0) c.row = Mathf.Max(0, c.rows.FindIndex(r => r.kind == Kind.Hand));
+        c.row = Mathf.Min(c.row, c.rows.Count - 1);
         c.col = Mathf.Clamp(c.col, 0, c.rows[c.row].count - 1);
 
         int dev = ui.DeviceOf(p);
@@ -253,21 +256,57 @@ public class BattleFocus : MonoBehaviour
                 if (gm.Enemies[i].IsAlive && ui.EnemyTargetRect(i) != null) c.aliveEnemies.Add(i);
             if (c.aliveEnemies.Count > 0)
             {
-                c.rows.Add(new Row { kind = Kind.Enemies, player = -1, count = c.aliveEnemies.Count });
+                c.rows.Add(new Row { kind = Kind.Enemies, count = c.aliveEnemies.Count });
                 return;
             }
         }
 
-        if (player.hand.Cards.Count > 0)
-            c.rows.Add(new Row { kind = Kind.Hand, player = -1, count = player.hand.Cards.Count });
+        var hand = new Row { kind = Kind.Hand, count = player.hand.Cards.Count };
+
+        // Online: de cima para baixo como na tela (aliados, seus slots, sua mao).
+        if (gm.Net != null)
+        {
+            var allies = new List<int>();
+            for (int p = 0; p < gm.Players.Count; p++)
+                if (p != c.index && gm.Players[p].IsAlive && ui.GetPanel(gm.Players[p]) != null) allies.Add(p);
+            allies.Sort((a, b) => SlotX(a).CompareTo(SlotX(b)));
+
+            var cells = new List<(int, int)>();
+            foreach (int p in allies) AddSlots(cells, p);
+            AddSlotRow(c, cells);
+
+            cells.Clear();
+            AddSlots(cells, c.index);
+            cells.Add(EndTurnCell);
+            AddSlotRow(c, cells);
+
+            if (hand.count > 0) c.rows.Add(hand);
+            return;
+        }
+
+        if (hand.count > 0) c.rows.Add(hand);
 
         for (int p = 0; p < gm.Players.Count; p++)
         {
             if (!gm.Players[p].IsAlive) continue;
-            c.rows.Add(new Row { kind = Kind.Slots, player = p, count = gm.Players[p].slots.Length });
+            var cells = new List<(int, int)>();
+            AddSlots(cells, p);
+            AddSlotRow(c, cells);
         }
 
-        c.rows.Add(new Row { kind = Kind.EndTurn, player = -1, count = 1 });
+        c.rows.Add(new Row { kind = Kind.EndTurn, count = 1 });
+    }
+
+    float SlotX(int player) => ui.GetPanel(gm.Players[player]).GetSlotRect(0).position.x;
+
+    void AddSlots(List<(int, int)> cells, int player)
+    {
+        for (int i = 0; i < gm.Players[player].slots.Length; i++) cells.Add((player, i));
+    }
+
+    static void AddSlotRow(PlayerCursor c, List<(int, int)> cells)
+    {
+        if (cells.Count > 0) c.rows.Add(new Row { kind = Kind.Slots, count = cells.Count, cells = cells.ToArray() });
     }
 
     // true quando uma acao foi executada (a tela sera reconstruida).
@@ -275,8 +314,13 @@ public class BattleFocus : MonoBehaviour
     {
         int p = c.index;
         int n = c.rows.Count;
-        if (Pressed(p, PlayerInputs.Up)) { c.row = (c.row - 1 + n) % n; c.col = Mathf.Clamp(c.col, 0, c.rows[c.row].count - 1); }
-        if (Pressed(p, PlayerInputs.Down)) { c.row = (c.row + 1) % n; c.col = Mathf.Clamp(c.col, 0, c.rows[c.row].count - 1); }
+        int step = (Pressed(p, PlayerInputs.Down) ? 1 : 0) - (Pressed(p, PlayerInputs.Up) ? 1 : 0);
+        if (step != 0)
+        {
+            // Online nao da a volta: cima para nos aliados, baixo para na sua mao.
+            c.row = gm.Net != null ? Mathf.Clamp(c.row + step, 0, n - 1) : (c.row + step + n) % n;
+            c.col = Mathf.Clamp(c.col, 0, c.rows[c.row].count - 1);
+        }
         if (Pressed(p, PlayerInputs.Left)) c.col = (c.col - 1 + c.rows[c.row].count) % c.rows[c.row].count;
         if (Pressed(p, PlayerInputs.Right)) c.col = (c.col + 1) % c.rows[c.row].count;
 
@@ -292,7 +336,7 @@ public class BattleFocus : MonoBehaviour
         if (Pressed(p, PlayerInputs.Cancel) && ui.SelectedFor(p) != null)
         {
             ui.ClearSelection(p);
-            c.row = 0;
+            c.row = -1;
             return true;
         }
 
@@ -306,15 +350,17 @@ public class BattleFocus : MonoBehaviour
                 if (ui.SelectedFor(p) != null) FocusOwnSlots(c, player);
                 break;
             case Kind.Slots:
-                ui.ActivateSlot(p, r.player, c.col);
-                if (ui.SelectedFor(p) == null) c.row = 0;
+                var cell = r.cells[c.col];
+                if (cell == EndTurnCell) { ui.ToggleReadyPressed(p); break; }
+                ui.ActivateSlot(p, cell.player, cell.slot);
+                if (ui.SelectedFor(p) == null) c.row = -1;
                 break;
             case Kind.EndTurn:
                 ui.ToggleReadyPressed(p);
                 break;
             case Kind.Enemies:
                 ui.ActivateEnemy(p, c.aliveEnemies[c.col]);
-                c.row = 0;
+                c.row = -1;
                 break;
         }
         return true;
@@ -331,7 +377,7 @@ public class BattleFocus : MonoBehaviour
     {
         for (int i = 0; i < c.rows.Count; i++)
         {
-            if (c.rows[i].kind != Kind.Slots || gm.Players[c.rows[i].player] != player) continue;
+            if (c.rows[i].kind != Kind.Slots || c.rows[i].cells[0].player != c.index) continue;
             c.row = i;
             c.col = Mathf.Max(0, player.FreeSlotIndex());
             return;
@@ -354,14 +400,13 @@ public class BattleFocus : MonoBehaviour
                 if (c.rect != null && c.rect.gameObject.activeSelf) c.rect.gameObject.SetActive(false);
                 return;
             case Kind.Slots:
-                var owner = ui.GetPanel(gm.Players[r.player]);
-                if (owner != null) target = owner.GetSlotRect(c.col);
+                var cell = r.cells[c.col];
+                if (cell == EndTurnCell) { target = EndTurnTarget(player); break; }
+                var owner = ui.GetPanel(gm.Players[cell.player]);
+                if (owner != null) target = owner.GetSlotRect(cell.slot);
                 break;
             case Kind.EndTurn:
-                var panel = ui.GetPanel(player);
-                target = ui.actionFilter == null && panel != null && panel.ReadyRect != null && panel.ReadyRect.gameObject.activeInHierarchy
-                    ? panel.ReadyRect
-                    : (RectTransform)ui.EndTurnButton?.transform;
+                target = EndTurnTarget(player);
                 break;
         }
 
@@ -380,6 +425,14 @@ public class BattleFocus : MonoBehaviour
         c.rect.sizeDelta = new Vector2(
             (corners[2].x - corners[0].x) / scale.x,
             (corners[2].y - corners[0].y) / scale.y);
+    }
+
+    RectTransform EndTurnTarget(PlayerState player)
+    {
+        var panel = ui.GetPanel(player);
+        return ui.actionFilter == null && panel != null && panel.ReadyRect != null && panel.ReadyRect.gameObject.activeInHierarchy
+            ? panel.ReadyRect
+            : (RectTransform)ui.EndTurnButton?.transform;
     }
 
     void SetHandFocus(PlayerCursor c, PlayerPanelView panel, int index)

@@ -95,10 +95,15 @@ public class EndScreen : MonoBehaviour
         glyph.rectTransform.sizeDelta = new Vector2(48, 48);
         glyph.gameObject.AddComponent<ControllerGlyph>().role = GlyphRole.Confirm;
 
+        var thanks = NewText("Thanks", root, font, "Agradecimento ao Studio Mangosan pelo playtest!", 30, new Color(1f, 0.84f, 0.3f));
+        thanks.rectTransform.anchoredPosition = new Vector2(0, -450);
+        TextStyle.Apply3D(thanks);
+
         UiJuice.On(frame).Pop(0.5f, 0.2f);
         UiJuice.On(titleText).Pop(0.4f, 0.6f);
         UiJuice.On(subText).Pop(0.4f, 0.85f);
         UiJuice.On(buttonImg).Pop(0.35f, 1.1f);
+        UiJuice.On(thanks).Pop(0.4f, 1.35f);
 
         shownAt = Time.unscaledTime;
         StartCoroutine(FadeIn());

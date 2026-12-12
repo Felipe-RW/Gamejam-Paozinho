@@ -81,6 +81,10 @@ public class RelicRewardUI : MonoBehaviour
         visible = true;
         overlayRoot.SetActive(true);
         overlayRoot.transform.SetAsLastSibling();
+        // Canvas filho so passa por cima dos paineis com overrideSorting, que so pega com o objeto ativo.
+        var canvas = overlayRoot.GetComponent<Canvas>();
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = 900;
 
         int n = gm.Players.Count;
         for (int p = 0; p < 4; p++)
@@ -123,7 +127,9 @@ public class RelicRewardUI : MonoBehaviour
     void Update()
     {
         if (!visible || gm == null || gm.Phase != GamePhase.RelicReward) return;
-        if (gm.menuPanel != null && gm.menuPanel.activeSelf) return;
+        bool paused = gm.menuPanel != null && gm.menuPanel.activeSelf;
+        overlayRoot.GetComponent<Canvas>().overrideSorting = !paused; // a pausa fica por cima
+        if (paused) return;
 
         int choicesCount = gm.CurrentRelicChoices.Count;
         if (choicesCount == 0) return;
@@ -225,6 +231,7 @@ public class RelicRewardUI : MonoBehaviour
             if (ui.DeviceOf(i) == PlayerInputs.KeyboardMouse) { kbm = i; break; }
 
         if (kbm >= 0) return kbm;
+        if (ui.SoloPlayer >= 0) return ui.SoloPlayer;
 
         // Modo de teste no editor (sem menu): seleciona para o proximo jogador sem reliquia escolhida.
         for (int i = 0; i < gm.Players.Count; i++)
@@ -237,13 +244,14 @@ public class RelicRewardUI : MonoBehaviour
         if (gm == null) return;
         int n = gm.Players.Count;
         int choicesCount = gm.CurrentRelicChoices.Count;
+        int solo = ui.SoloPlayer; // com um jogador neste computador, a escolha dos outros nao aparece
 
         for (int i = 0; i < cardSlots.Count && i < choicesCount; i++)
         {
             var slot = cardSlots[i];
             for (int p = 0; p < 4; p++)
             {
-                bool active = p < n;
+                bool active = p < n && (solo < 0 || p == solo);
                 var picked = active ? gm.SelectedRelicFor(p) : null;
                 bool isPickedHere = picked == slot.relic;
                 bool isHoverHere = active && picked == null && hoverIndex[p] == i;
@@ -262,6 +270,7 @@ public class RelicRewardUI : MonoBehaviour
         for (int p = 0; p < playerRows.Count && p < n; p++)
         {
             var row = playerRows[p];
+            row.root.SetActive(solo < 0 || p == solo);
             var picked = gm.SelectedRelicFor(p);
             string cls = gm.Players[p].classData != null ? gm.Players[p].classData.displayName : $"Jogador {p + 1}";
             Color pc = PlayerColors[p % PlayerColors.Length];
@@ -277,7 +286,11 @@ public class RelicRewardUI : MonoBehaviour
             int mouseNext = MouseTargetPlayer();
             bool hasKbm = false;
             for (int i = 0; i < n; i++) if (ui.DeviceOf(i) == PlayerInputs.KeyboardMouse) hasKbm = true;
-            if (!hasKbm && mouseNext >= 0)
+            if (solo >= 0 && n > 1 && gm.HasSelectedRelic(solo))
+            {
+                subtitleText.text = "Aguardando os outros jogadores...";
+            }
+            else if (!hasKbm && mouseNext >= 0)
             {
                 string cls = gm.Players[mouseNext].classData != null ? gm.Players[mouseNext].classData.displayName : "";
                 subtitleText.text = $"Clique em uma relíquia para Jogador {mouseNext + 1} ({cls})";

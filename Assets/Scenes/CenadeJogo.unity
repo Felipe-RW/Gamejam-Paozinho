@@ -3472,6 +3472,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!1 &311644745
 GameObject:
@@ -5959,6 +5963,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &533442544
 RectTransform:
@@ -7537,7 +7545,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 229, y: -295}
+  m_AnchoredPosition: {x: 96, y: -424}
   m_SizeDelta: {x: 160, y: 160}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &647387188
@@ -10261,6 +10269,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &879858578
 RectTransform:
@@ -11383,6 +11395,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &977961300
 RectTransform:
@@ -11471,6 +11487,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!1 &991613435
 GameObject:
@@ -13085,6 +13105,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &1130465090
 RectTransform:
@@ -15798,6 +15822,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &1343326082
 RectTransform:
@@ -15864,6 +15892,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &1343778526
 RectTransform:
@@ -16504,6 +16536,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &1377911252
 RectTransform:
@@ -17995,6 +18031,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!1 &1482041222
 GameObject:
@@ -18061,6 +18101,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!1 &1488368044
 GameObject:
@@ -19589,6 +19633,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!1 &1568735086
 GameObject:
@@ -20184,6 +20232,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!1 &1619209578
 GameObject:
@@ -20221,7 +20273,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 148, y: -955}
+  m_AnchoredPosition: {x: 287, y: -883}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1619209580
@@ -21033,6 +21085,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &1693558425
 RectTransform:
@@ -21272,6 +21328,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!224 &1726343406
 RectTransform:
@@ -24376,6 +24436,10 @@ MonoBehaviour:
   cardBack: {fileID: -8246103488371625927, guid: 5e5adf1ac51997f4c902cfd96beebba3, type: 3}
   readyButton: {fileID: 0}
   readyText: {fileID: 0}
+  fanHand: 1
+  fanSpacing: 64
+  fanAngleStep: 5
+  fanArcHeight: 16
   effectArea: {fileID: 0}
 --- !u!1 &1988584772
 GameObject:
@@ -24596,7 +24660,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 201.0871, y: -905}
+  m_AnchoredPosition: {x: 67.4, y: -822}
   m_SizeDelta: {x: 157.6869, y: 20}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &2006285605

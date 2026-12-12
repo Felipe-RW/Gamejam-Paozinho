@@ -8,8 +8,11 @@ public class Deck
 
     public int Count => drawPile.Count;
 
-    public Deck(IEnumerable<CardData> cards)
+    readonly System.Random rng;
+
+    public Deck(IEnumerable<CardData> cards, System.Random rng)
     {
+        this.rng = rng;
         drawPile.AddRange(cards);
         Shuffle();
     }
@@ -18,7 +21,7 @@ public class Deck
     {
         for (int i = drawPile.Count - 1; i > 0; i--)
         {
-            int j = Random.Range(0, i + 1);
+            int j = rng.Next(i + 1);
             (drawPile[i], drawPile[j]) = (drawPile[j], drawPile[i]);
         }
     }

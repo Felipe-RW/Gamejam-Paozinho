@@ -28,6 +28,7 @@ public class PlayerPanelView : MonoBehaviour
     public float fanSpacing = 64f;
     public float fanAngleStep = 5f;
     public float fanArcHeight = 16f;
+    [System.NonSerialized] public bool readOnlyHand; // mao de outro jogador (online): so para olhar
 
     public RectTransform effectArea;
     public RectTransform EffectAnchor => effectArea != null ? effectArea : portrait != null ? portrait.rectTransform : (RectTransform)transform;
@@ -117,6 +118,19 @@ public class PlayerPanelView : MonoBehaviour
 
     public IReadOnlyList<CardView> HandViews => handViews;
 
+    // Online: em cada carta colocada num slot, foto e nick de quem jogou.
+    public void ShowSlotOwners(PlayerState player, IReadOnlyList<PlayerState> players, string[] nicks)
+    {
+        var font = healthText != null ? healthText.font : null;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            bool used = i < player.slots.Length && player.slots[i] != null;
+            int by = used ? player.slotPlayedBy[i] : -1;
+            bool known = by >= 0 && by < players.Count && by < nicks.Length;
+            slots[i].ShowOwner(known ? players[by].classData.portrait : null, known ? nicks[by] : "", font);
+        }
+    }
+
     public RectTransform GetSlotRect(int index) =>
         index >= 0 && index < slots.Length ? (RectTransform)slots[index].transform : null;
 
@@ -158,7 +172,7 @@ public class PlayerPanelView : MonoBehaviour
         }
 
         RefreshRelics(player);
-        RebuildHand(player, isPlayerTurn && !isReady, selected);
+        RebuildHand(player, !readOnlyHand && isPlayerTurn && !isReady, selected);
     }
 
     void RefreshRelics(PlayerState player)
@@ -252,7 +266,7 @@ public class PlayerPanelView : MonoBehaviour
                 view.ShowFront(card, canInteract);
                 if (canInteract) view.Clicked += v => HandCardClicked?.Invoke(v);
                 view.SetSelected(canInteract && card == selected);
-                if (!canInteract)
+                if (!canInteract && !readOnlyHand)
                 {
                     var img = view.GetComponent<Image>();
                     if (img != null) img.color = new Color(0.75f, 0.75f, 0.75f, 0.85f);
