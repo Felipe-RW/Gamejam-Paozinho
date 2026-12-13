@@ -242,7 +242,7 @@ public class GameManager : MonoBehaviour
         int handLimit = HandLimitFor(chosenClasses.Count);
         foreach (var c in chosenClasses)
         {
-            players.Add(new PlayerState(c, slotsPerPlayer, handLimit, new Deck(allCards, Rng)));
+            players.Add(new PlayerState(c, slotsPerPlayer, handLimit, new Deck(allCards, Rng, c.suit, c.classSuitChance)));
             playerReady.Add(false);
         }
 

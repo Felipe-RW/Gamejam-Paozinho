@@ -10,15 +10,22 @@ public class Deck
 
     readonly System.Random rng;
 
-    public Deck(IEnumerable<CardData> cards, System.Random rng)
+    readonly Suit favored;
+    readonly int favoredChance; // % de cada compra vir no naipe da classe; o resto divide entre os outros tres
+    int forced; // cartas postas no topo por roteiro: saem sem sorteio
+
+    public Deck(IEnumerable<CardData> cards, System.Random rng, Suit favored, int favoredChance)
     {
         this.rng = rng;
+        this.favored = favored;
+        this.favoredChance = favoredChance;
         drawPile.AddRange(cards);
         Shuffle();
     }
 
     public void Shuffle()
     {
+        forced = 0;
         for (int i = drawPile.Count - 1; i > 0; i--)
         {
             int j = rng.Next(i + 1);
@@ -36,8 +43,32 @@ public class Deck
         }
         if (drawPile.Count == 0) return null;
 
-        var card = drawPile[drawPile.Count - 1];
-        drawPile.RemoveAt(drawPile.Count - 1);
+        if (forced > 0) forced--;
+        else
+        {
+            // Sorteia o naipe primeiro: so embaralhar daria 25% para cada um no fim das contas.
+            var suit = RollSuit();
+            int i = drawPile.FindLastIndex(c => c.suit == suit);
+            if (i >= 0) return TakeAt(drawPile, i);
+
+            // O naipe acabou no monte: volta uma do descarte (ao acaso).
+            var used = discardPile.FindAll(c => c.suit == suit);
+            if (used.Count > 0) return TakeAt(discardPile, discardPile.IndexOf(used[rng.Next(used.Count)]));
+        }
+        return TakeAt(drawPile, drawPile.Count - 1);
+    }
+
+    Suit RollSuit()
+    {
+        if (rng.Next(100) < favoredChance) return favored;
+        int other = rng.Next(3);
+        return (Suit)(other >= (int)favored ? other + 1 : other);
+    }
+
+    static CardData TakeAt(List<CardData> pile, int index)
+    {
+        var card = pile[index];
+        pile.RemoveAt(index);
         return card;
     }
 
@@ -80,5 +111,6 @@ public class Deck
     {
         if (!drawPile.Remove(card)) discardPile.Remove(card);
         drawPile.Add(card);
+        forced++;
     }
 }
